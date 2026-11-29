@@ -6,12 +6,12 @@
 //   体幹・首・頭：＋で前に倒れる（屈曲）　肩甲帯：＋で肩が上がる　骨盤：＋で前に傾く
 
 export type P = { x: number; y: number };
-export type BoneId =
-  | 'pelvis' | 'lumbar' | 'thorax' | 'neck' | 'head' | 'girdle' | 'humerus' | 'forearm' | 'hand'
-  | 'femur' | 'patella' | 'tibia' | 'foot';
-export type Angles = Partial<Record<BoneId, number>>;
+export type View = 'side' | 'front' | 'back';
+export type BoneId = string;
+export type Angles = Record<string, number>;
 
-export type BoneDef = { id: BoneId; parent: BoneId | null; pivot: P; follow?: { bone: BoneId; k: number } };
+/** axis：骨の向き（見かけの長さを縮めるときの方向） */
+export type BoneDef = { id: BoneId; parent: BoneId | null; pivot: P; follow?: { bone: BoneId; k: number }; axis?: P };
 
 export const BONES: BoneDef[] = [
   { id: 'pelvis', parent: null, pivot: { x: 0, y: 392 } },
@@ -20,21 +20,26 @@ export const BONES: BoneDef[] = [
   { id: 'neck', parent: 'thorax', pivot: { x: -22, y: 149 } },
   { id: 'head', parent: 'neck', pivot: { x: -12, y: 82 } },
   { id: 'girdle', parent: 'thorax', pivot: { x: 34, y: 154 } },
-  { id: 'humerus', parent: 'girdle', pivot: { x: -6, y: 168 } },
-  { id: 'forearm', parent: 'humerus', pivot: { x: -4, y: 300 } },
+  { id: 'humerus', parent: 'girdle', pivot: { x: -6, y: 168 }, axis: { x: 0.02, y: 1 } },
+  { id: 'forearm', parent: 'humerus', pivot: { x: -4, y: 300 }, axis: { x: 0.03, y: 1 } },
   { id: 'hand', parent: 'forearm', pivot: { x: -1, y: 398 } },
-  { id: 'femur', parent: 'pelvis', pivot: { x: 0, y: 392 } },
+  { id: 'fingers', parent: 'hand', pivot: { x: 4, y: 440 } },
+  { id: 'hTwist', parent: 'humerus', pivot: { x: -6, y: 168 } },
+  { id: 'femur', parent: 'pelvis', pivot: { x: 0, y: 392 }, axis: { x: 0.03, y: 1 } },
   { id: 'tibia', parent: 'femur', pivot: { x: 6, y: 574 } },
   { id: 'patella', parent: 'femur', pivot: { x: 6, y: 574 }, follow: { bone: 'tibia', k: 0.55 } },
   { id: 'foot', parent: 'tibia', pivot: { x: 4, y: 762 } },
+  { id: 'toes', parent: 'foot', pivot: { x: 66, y: 796 } },
+  { id: 'belly', parent: 'pelvis', pivot: { x: -30, y: 470 } },
+  { id: 'dia', parent: 'thorax', pivot: { x: -600, y: 250 } },
 ];
 
 /** 骨のまとまり（図版ごとに「はっきり」「うすく」「出さない」を選ぶ） */
-export type Group = 'skull' | 'cspine' | 'tspine' | 'lspine' | 'ribs' | 'pelvis' | 'girdle' | 'arm' | 'thigh' | 'shin' | 'foot';
+export type Group = 'skull' | 'cspine' | 'tspine' | 'lspine' | 'ribs' | 'pelvis' | 'girdle' | 'arm' | 'thigh' | 'shin' | 'foot'
+  | 'girdleR' | 'girdleL' | 'armR' | 'armL' | 'thighR' | 'thighL' | 'shinR' | 'shinL' | 'footR' | 'footL';
 
-export type Shape =
-  | { kind: 'path'; bone: BoneId; group: Group; d: string; fill?: 'bone' | 'dark' | 'none'; detail?: boolean }
-  | { kind: 'circle'; bone: BoneId; group: Group; c: P; r: number; fill?: 'bone' | 'dark' | 'none'; detail?: boolean };
+type ShapeBase = { bone: BoneId; group: Group; fill?: 'bone' | 'dark' | 'none'; detail?: boolean; only?: 'front' | 'back' };
+export type Shape = (ShapeBase & { kind: 'path'; d: string }) | (ShapeBase & { kind: 'circle'; c: P; r: number });
 
 // ---- 背骨（椎骨の中心。上から） ----
 type Vert = { c: P; bone: BoneId; group: Group; w: number; h: number; sp: number; spAng: number };
@@ -139,14 +144,17 @@ export const SHAPES: Shape[] = [
   { kind: 'path', bone: 'tibia', group: 'shin', d: 'M-10 584 L22 584 C26 590 24 598 20 604 C16 640 14 700 14 740 C16 752 14 764 8 768 L-2 768 C-4 760 -4 748 -2 740 C-4 700 -4 640 -6 606 C-12 600 -12 590 -10 584 Z' },
   { kind: 'path', bone: 'tibia', group: 'shin', d: 'M-14 592 C-8 590 -6 596 -8 602 C-10 660 -8 720 -4 750 C0 760 0 772 -6 776 C-12 772 -12 760 -10 750 C-14 720 -16 660 -14 604 Z', fill: 'dark' },
   { kind: 'path', bone: 'patella', group: 'thigh', d: 'M20 554 C30 556 32 572 26 580 C20 582 16 572 18 560 Z' },
-  { kind: 'path', bone: 'foot', group: 'foot', d: 'M-6 758 C6 752 18 760 24 768 C40 774 56 782 70 788 L84 792 C90 794 90 800 84 800 L64 800 C50 794 30 790 14 792 C2 794 -10 800 -20 800 C-28 800 -30 790 -26 782 C-22 772 -14 764 -6 758 Z' },
+  { kind: 'path', bone: 'foot', group: 'foot', d: 'M-6 758 C6 752 18 760 24 768 C40 774 56 782 68 788 L70 800 L64 800 C50 794 30 790 14 792 C2 794 -10 800 -20 800 C-28 800 -30 790 -26 782 C-22 772 -14 764 -6 758 Z' },
+  { kind: 'path', bone: 'toes', group: 'foot', d: 'M64 787 L84 792 C90 794 90 800 84 800 L64 800 Z' },
   { kind: 'path', bone: 'foot', group: 'foot', fill: 'none', detail: true, d: 'M-8 776 C0 772 8 774 14 780 M30 776 L64 790' },
   // ---- 腕 ----
   { kind: 'path', bone: 'humerus', group: 'arm', d: 'M-14 176 C-10 220 -10 260 -12 286 C-16 292 -14 302 -6 306 C2 308 10 302 10 294 C6 286 4 260 2 220 C2 200 4 186 4 178 Z' },
   { kind: 'circle', bone: 'humerus', group: 'arm', c: { x: -6, y: 168 }, r: 12 },
   { kind: 'path', bone: 'forearm', group: 'arm', d: 'M-16 290 C-10 288 -6 292 -6 300 C-6 330 -6 370 -4 396 L-10 398 C-12 370 -12 330 -12 306 C-18 302 -20 294 -16 290 Z', fill: 'dark' },
   { kind: 'path', bone: 'forearm', group: 'arm', d: 'M0 302 C6 302 8 308 6 314 C6 340 8 370 10 392 C10 400 2 402 -2 398 C0 372 0 340 0 316 C-2 310 -4 304 0 302 Z' },
-  { kind: 'path', bone: 'hand', group: 'arm', d: 'M-8 398 L10 398 C14 410 16 430 14 450 C12 462 8 470 2 472 C-4 470 -8 460 -10 448 C-12 430 -12 412 -8 398 Z' },
+  { kind: 'path', bone: 'hand', group: 'arm', d: 'M-8 398 L10 398 C14 410 15 426 13 442 L-9 442 C-11 428 -12 412 -8 398 Z' },
+  { kind: 'path', bone: 'fingers', group: 'arm', d: 'M-9 440 L13 440 C13 452 10 466 3 472 C-3 470 -7 460 -9 450 Z' },
+  { kind: 'path', bone: 'fingers', group: 'arm', fill: 'none', detail: true, d: 'M-2 444 L-1 466 M5 444 L5 468' },
   { kind: 'path', bone: 'hand', group: 'arm', d: 'M10 404 C18 410 22 422 20 432 C18 434 14 432 12 426 Z', fill: 'dark' },
 ];
 

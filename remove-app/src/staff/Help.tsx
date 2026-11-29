@@ -28,7 +28,7 @@ export function Help({ demo }: { demo: boolean }) {
       </div>
       <div className="rounded-2xl bg-beige-50 p-4 text-[14px] leading-relaxed">
         <div className="mb-1 font-bold text-gold-700">からだ図鑑（施術中の説明用）</div>
-        「からだ図鑑」で筋肉を選ぶと、骨と筋肉が動く図が出ます。筋肉が縮むと太くなり、どこからどこへついているか（起始・停止）が見られます。「図だけ大きく」で患者さんに見せやすくなり、左右の矢印で次の筋肉へ移れます。灰色は反対の働きをする筋肉です。下の「関係する運動」から、そのまま運動の説明も開けます。
+        「からだ図鑑」には、首・肩・腕・手・体幹・股関節・脚の筋肉と、主な関節が入っています。筋肉を選ぶと骨と筋肉が動く図が出て、縮むと太くなる様子と、どこからどこへついているか（起始・停止）が見られます。灰色は反対の働きをする筋肉です。「関節」では、動く範囲を角度の弧と参考可動域で見せられます。「図だけ大きく」で患者さんに見せやすくなり、左右の矢印で次の項目へ移れます。筋肉の下の「関係する運動」から、そのまま運動の説明も開けます。
       </div>
       <div className="rounded-2xl border border-line p-4 text-[13px] leading-relaxed text-muted">
         <div className="mb-1 font-bold text-ink">データについて</div>

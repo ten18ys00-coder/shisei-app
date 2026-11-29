@@ -1,7 +1,9 @@
 // からだ図鑑の全図版を、動きの途中のコマごとに並べた確認用の画像（SVG）にする
 // npx tsx tools/anatomy-sheet.ts /tmp/anatomy.svg
 import { writeFileSync } from 'node:fs';
-import { ANATOMY } from '../src/anatomy/plates';
+import { MUSCLES } from '../src/anatomy/index';
+const only = process.argv[3]?.split(',');
+const ANATOMY = only ? MUSCLES.filter((e) => only.includes(e.id) || only.includes(e.region)) : MUSCLES;
 import { cycleLength, renderPlate } from '../src/anatomy/engine';
 
 const out = process.argv[2] ?? '/tmp/anatomy.svg';

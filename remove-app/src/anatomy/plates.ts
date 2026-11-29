@@ -2,11 +2,11 @@
 // 起始・停止・作用は一般的な解剖学の内容。「姿勢・からだとの関係」は院の考え方をもとにした説明。
 import type { MuscleDef, PlateDef } from './engine';
 
-export type Region = 'neck' | 'arm' | 'trunk' | 'hip' | 'thigh' | 'lower';
+export type Region = 'neck' | 'shoulder' | 'arm' | 'hand' | 'trunk' | 'hip' | 'thigh' | 'lower';
 export const REGION_LABEL: Record<Region, string> = {
-  neck: '首・肩', arm: '腕', trunk: '体幹・背中', hip: '股関節・お尻', thigh: '太もも・ひざ', lower: 'ふくらはぎ・足首',
+  neck: '首', shoulder: '肩・肩甲骨', arm: '腕・ひじ', hand: '前腕・手', trunk: '体幹・背中', hip: '股関節・お尻', thigh: '太もも・ひざ', lower: 'すね・足',
 };
-export const REGION_ORDER: Region[] = ['neck', 'arm', 'trunk', 'hip', 'thigh', 'lower'];
+export const REGION_ORDER: Region[] = ['neck', 'shoulder', 'arm', 'hand', 'trunk', 'hip', 'thigh', 'lower'];
 
 export type AnatomyEntry = {
   id: string;
@@ -25,7 +25,7 @@ export type AnatomyEntry = {
 };
 
 // ---------------- 筋肉の形（起始・停止の位置） ----------------
-const PSOAS: MuscleDef = {
+export const PSOAS: MuscleDef = {
   kind: 'spindle', id: 'psoas', name: '大腰筋', width: 17, tendonA: 0.04, tendonB: 0.14, bulge: -1,
   path: [{ bone: 'lumbar', p: { x: -17, y: 288 } }, { bone: 'lumbar', p: { x: -12, y: 330 } }, { bone: 'pelvis', p: { x: 19, y: 378 } }, { bone: 'femur', p: { x: -5, y: 421 } }],
 };
@@ -33,13 +33,13 @@ const ILIACUS: MuscleDef = {
   kind: 'spindle', id: 'iliacus', name: '腸骨筋', width: 15, tendonA: 0.04, tendonB: 0.16, bulge: -1,
   path: [{ bone: 'pelvis', p: { x: -4, y: 333 } }, { bone: 'pelvis', p: { x: 19, y: 380 } }, { bone: 'femur', p: { x: -4, y: 423 } }],
 };
-const GMAX: MuscleDef = {
+export const GMAX: MuscleDef = {
   kind: 'sheet', id: 'gmax', name: '大殿筋',
   a1: { bone: 'pelvis', p: { x: -42, y: 343 } }, a2: { bone: 'pelvis', p: { x: -56, y: 410 } },
   b1: { bone: 'femur', p: { x: -16, y: 404 } }, b2: { bone: 'femur', p: { x: -11, y: 448 } },
   bulges: [5, 0, 9, 14],
 };
-const BICEPS_FEM: MuscleDef = {
+export const BICEPS_FEM: MuscleDef = {
   kind: 'spindle', id: 'bf', name: '大腿二頭筋', width: 25, tendonA: 0.08, tendonB: 0.2, bulge: 1,
   path: [{ bone: 'pelvis', p: { x: -18, y: 420 } }, { bone: 'femur', p: { x: -20, y: 520 } }, { bone: 'tibia', p: { x: -12, y: 598 } }],
 };
@@ -47,7 +47,7 @@ const SEMI: MuscleDef = {
   kind: 'spindle', id: 'semi', name: '半腱様筋・半膜様筋', width: 20, tendonA: 0.08, tendonB: 0.3, bulge: 1,
   path: [{ bone: 'pelvis', p: { x: -16, y: 422 } }, { bone: 'femur', p: { x: -13, y: 525 } }, { bone: 'tibia', p: { x: -3, y: 606 } }],
 };
-const RECTUS_FEM: MuscleDef = {
+export const RECTUS_FEM: MuscleDef = {
   kind: 'spindle', id: 'rf', name: '大腿直筋', width: 17, tendonA: 0.1, tendonB: 0.12, bulge: 0,
   path: [{ bone: 'pelvis', p: { x: 30, y: 364 } }, { bone: 'femur', p: { x: 24, y: 470 } }, { bone: 'patella', p: { x: 23, y: 553 } }],
 };
@@ -56,7 +56,7 @@ const VASTUS: MuscleDef = {
   path: [{ bone: 'femur', p: { x: -8, y: 420 } }, { bone: 'femur', p: { x: 3, y: 485 } }, { bone: 'patella', p: { x: 19, y: 556 } }],
 };
 const PAT_TENDON: MuscleDef = { kind: 'band', id: 'pt', name: '膝蓋腱', width: 4.5, path: [{ bone: 'patella', p: { x: 24, y: 579 } }, { bone: 'tibia', p: { x: 19, y: 603 } }] };
-const GASTRO: MuscleDef = {
+export const GASTRO: MuscleDef = {
   kind: 'spindle', id: 'gastro', name: '腓腹筋', width: 26, tendonA: 0.05, tendonB: 0.42, bulge: 1,
   path: [{ bone: 'femur', p: { x: -9, y: 560 } }, { bone: 'tibia', p: { x: -22, y: 640 } }, { bone: 'foot', p: { x: -25, y: 782 } }],
 };
@@ -64,11 +64,11 @@ const SOLEUS: MuscleDef = {
   kind: 'spindle', id: 'soleus', name: 'ヒラメ筋', width: 19, tendonA: 0.05, tendonB: 0.35, bulge: 1,
   path: [{ bone: 'tibia', p: { x: -12, y: 610 } }, { bone: 'tibia', p: { x: -17, y: 682 } }, { bone: 'foot', p: { x: -24, y: 782 } }],
 };
-const TIB_ANT: MuscleDef = {
+export const TIB_ANT: MuscleDef = {
   kind: 'spindle', id: 'ta', name: '前脛骨筋', width: 13, tendonA: 0.05, tendonB: 0.35, bulge: -1,
   path: [{ bone: 'tibia', p: { x: 22, y: 612 } }, { bone: 'tibia', p: { x: 26, y: 690 } }, { bone: 'foot', p: { x: 32, y: 778 } }],
 };
-const BICEPS_LONG: MuscleDef = {
+export const BICEPS_LONG: MuscleDef = {
   kind: 'spindle', id: 'bb-l', name: '上腕二頭筋（長頭）', width: 15, tendonA: 0.2, tendonB: 0.1, bulge: -1,
   path: [{ bone: 'girdle', p: { x: -4, y: 156 } }, { bone: 'humerus', p: { x: 6, y: 186 } }, { bone: 'humerus', p: { x: 10, y: 250 } }, { bone: 'forearm', p: { x: 4, y: 316 } }],
 };
@@ -76,7 +76,7 @@ const BICEPS_SHORT: MuscleDef = {
   kind: 'spindle', id: 'bb-s', name: '上腕二頭筋（短頭）', width: 12, tendonA: 0.12, tendonB: 0.12, bulge: -1,
   path: [{ bone: 'girdle', p: { x: 14, y: 162 } }, { bone: 'humerus', p: { x: 14, y: 240 } }, { bone: 'forearm', p: { x: 5, y: 318 } }],
 };
-const TRICEPS: MuscleDef = {
+export const TRICEPS: MuscleDef = {
   kind: 'spindle', id: 'tb', name: '上腕三頭筋', width: 18, tendonA: 0.08, tendonB: 0.15, bulge: 1,
   path: [{ bone: 'girdle', p: { x: -10, y: 176 } }, { bone: 'humerus', p: { x: -22, y: 240 } }, { bone: 'forearm', p: { x: -16, y: 292 } }],
 };
@@ -94,11 +94,11 @@ const TRAP_UP: MuscleDef = {
   b1: { bone: 'girdle', p: { x: 2, y: 148 } }, b2: { bone: 'girdle', p: { x: -16, y: 151 } },
   bulges: [6, 0, 3, 7],
 };
-const ERECTOR: MuscleDef = {
+export const ERECTOR: MuscleDef = {
   kind: 'spindle', id: 'es', name: '脊柱起立筋', width: 20, tendonA: 0.04, tendonB: 0.05, bulge: -1,
   path: [{ bone: 'pelvis', p: { x: -50, y: 372 } }, { bone: 'lumbar', p: { x: -52, y: 330 } }, { bone: 'lumbar', p: { x: -50, y: 295 } }, { bone: 'thorax', p: { x: -56, y: 250 } }, { bone: 'thorax', p: { x: -60, y: 200 } }, { bone: 'thorax', p: { x: -52, y: 160 } }],
 };
-const RECTUS_ABD: MuscleDef = {
+export const RECTUS_ABD: MuscleDef = {
   kind: 'spindle', id: 'ra', name: '腹直筋', width: 14, tendonA: 0.06, tendonB: 0.05, bulge: 1,
   path: [{ bone: 'pelvis', p: { x: 29, y: 400 } }, { bone: 'lumbar', p: { x: 46, y: 330 } }, { bone: 'thorax', p: { x: 48, y: 262 } }, { bone: 'thorax', p: { x: 43, y: 236 } }],
 };
