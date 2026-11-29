@@ -694,15 +694,18 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.11.29';
+const APP_VERSION='2026.11.29b';
 const CHANGELOG=[
+ {v:'2026.11.29b',d:'11月29日（2）',items:['保存するときに、年代・性別が空欄なら入力できるようにしました（同年代との比べに使います）','保存するときに「先生の判定」をワンタップでつけられるようにしました（院の基準づくりに使います）']},
  {v:'2026.11.29',d:'11月29日',items:['アップデートがあると、このお知らせが出るようになりました','アプリを開いたままでも、新しい版が出たら画面の上でお知らせします']},
  {v:'2026.11.27',d:'11月27日',items:['姿勢の解析が速くなりました。遅い端末向けに撮影画面へ「速さ優先」ボタンを追加','歩行分析を全院・お試し版で使えるように（前・後ろからの動画、2〜3mの往復でもOK）','歩行分析が遅い端末でも速く終わるように。歩いた動画も暗号化して保存し、前回と並べて見られます','結果からRe:MOVE（自主トレ）へ運動を渡せるように','アプリを更新しても、前の患者さんの記録はすべて引き継がれます']},
  {v:'2026.11.26',d:'11月26日',items:['Androidで、ホーム画面にアプリとして追加できるように','姿勢の撮影にガイド線と水平線']},
  {v:'2026.11.25',d:'11月25日',items:['撮った写真も暗号化して保存。後から開いた記録のレポート・印刷にも写真が載ります','レポートを印刷できるように（A4・PDF）']}
 ];
+// 開いた時点で、この端末で前に使っていたか（初めての人・ログインしたばかりの新しい院にはお知らせを出さない）
+const PRIOR_USE=(()=>{try{return !!(localStorage.getItem('shisei-seen-ver')||localStorage.getItem('shisei-last-code')||localStorage.getItem('shisei-auth')||localStorage.getItem('shisei-theme')!==null)}catch(e){return false}})();
 function showUpdateNotice(){try{if(st.view==='lock')return;let seen=localStorage.getItem('shisei-seen-ver');
-  if(!seen){const used=localStorage.getItem('shisei-last-code')||localStorage.getItem('shisei-theme')!==null||localStorage.getItem('shisei-auth');seen=used?'2026.11.24':APP_VERSION;if(!used){localStorage.setItem('shisei-seen-ver',APP_VERSION);return}}
+  if(!seen){if(!PRIOR_USE){localStorage.setItem('shisei-seen-ver',APP_VERSION);return}seen='2026.11.24'}
   const news=CHANGELOG.filter(c=>c.v>seen).slice(0,4);if(!news.length){if(seen!==APP_VERSION)localStorage.setItem('shisei-seen-ver',APP_VERSION);return}
   const m=$('#modal');if(m&&!m.hidden){setTimeout(showUpdateNotice,3000);return}
   openModal('<h2>アップデートのお知らせ</h2>'+news.map(c=>'<h3 style="margin:14px 0 4px;font-size:15px">'+esc(c.d)+'</h3><ul style="margin:0;padding-left:1.3em">'+c.items.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>').join('')+
@@ -1046,7 +1049,26 @@ function photoBlob(src){const L=1280,k=Math.min(1,L/Math.max(src.width,src.heigh
 function blobCanvas(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);res(c)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('写真を読めませんでした'))};im.src=u})}
 function loadPhotos(c){if(!c||Store.mode!=='cloud'||!CL.dek||!c.photos||!c.photos.length)return Promise.resolve();if(c._ph)return c._ph;
  c._ph=(async()=>{let n=0;for(const k of c.photos){const v=c.views[k];if(!v||v.canvas)continue;try{v.canvas=await blobCanvas(await CL.getPhoto(c.id,k));v.photoSaved=true;n++}catch(e){}}if(n&&st.cur===c&&st.view==='result')render()})();return c._ph}
-async function doSave(){const c=st.cur,p=st.patient;if(!p||!p.id)return;const A=analyze(c),body=pack(c,A),b=$('#saveBtn');if(b){b.disabled=true;b.textContent='保存中…'}
+function noJudgeAsk(){try{return localStorage.getItem('shisei-nojudgeask')==='1'}catch(e){return false}}
+async function doSave(){const c=st.cur,p=st.patient;if(!p||!p.id||!c)return;
+ const miss=!p.ageBand||!p.sex,noJ=!(c.judge&&Object.keys(c.judge).length)&&!noJudgeAsk();
+ if(isDemo()||c._pre||(!miss&&!noJ))return doSaveNow();
+ const opt=(a,v)=>a.map(o=>'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>').join('');
+ openModal('<h2>保存の前に</h2>'+
+  (miss?'<p class="note" style="margin-top:0">同年代との比べと、年代別の基準づくりに使います。</p><div class="row2"><label>性別<select id="psx">'+opt([['','未選択'],['f','女性'],['m','男性']],p.sex||'')+'</select></label><label>年代<select id="pag">'+opt(['','10代以下','20代','30代','40代','50代','60代','70代','80代以上'].map(x=>[x,x||'未選択']),p.ageBand||'')+'</select></label></div>':'')+
+  (noJ?'<h3 style="margin:16px 0 4px;font-size:16px">先生の判定</h3><p class="note" style="margin-top:0">アプリの判定（良好・注意・要改善）は、先生の見立てと合っていましたか？　院の基準づくりに使います（患者さんのレポートには出ません）。</p>'+
+   '<div class="form" style="gap:6px"><label class="chk" style="display:flex;align-items:center;gap:8px;font-weight:500;margin:0"><input type="radio" name="pj" value="all" checked> 合っていた（全部アプリの判定どおり）</label><label class="chk" style="display:flex;align-items:center;gap:8px;font-weight:500;margin:0"><input type="radio" name="pj" value="fix"> 違うところがある（一覧で直す）</label><label class="chk" style="display:flex;align-items:center;gap:8px;font-weight:500;margin:0"><input type="radio" name="pj" value="skip"> 今回はつけない</label>'+
+   '<label class="chk" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:6px 0 0"><input type="checkbox" id="pjNo"> 次から判定は聞かない（一覧からはいつでもつけられます）</label></div>':'')+
+  '<div class="macts"><button class="btn pri" data-act="preSave">保存する</button><button class="btn" data-act="closeModal">やめる</button></div>')}
+async function preSave(){const c=st.cur,p=st.patient;if(!c||!p)return closeModal();let ch=false;
+ const sx=$('#psx'),ag=$('#pag');if(sx||ag){const np=Object.assign({},p);if(sx&&sx.value)np.sex=sx.value;if(ag&&ag.value)np.ageBand=ag.value;
+  if(np.sex!==p.sex||np.ageBand!==p.ageBand){st.patient=np;upsertPatient(np);if(np.sex)c.sex=np.sex;if(np.ageBand)c.ageBand=np.ageBand;ch=true}}
+ const pj=$('input[name=pj]:checked'),no=$('#pjNo');if(no&&no.checked){try{localStorage.setItem('shisei-nojudgeask','1')}catch(e){}}
+ const how=pj?pj.value:'';c._pre=true;closeModal();
+ if(how==='all'){const A=st.A||analyze(c);c.judge=c.judge||{};A.rows.forEach(r=>{const k=jkey(r);if(!c.judge[k])c.judge[k]=r.st});syncJudge()}
+ if(how==='fix'){if(ch)render();setTimeout(()=>{const el=$('.jhead');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},50);toast('違うところの「先生の判定」を押してから、もう一度「保存」を押してください');return}
+ await doSaveNow();if(ch)render()}
+async function doSaveNow(){const c=st.cur,p=st.patient;if(!p||!p.id)return;const A=analyze(c),body=pack(c,A),b=$('#saveBtn');if(b){b.disabled=true;b.textContent='保存中…'}
  try{let photos=(c.photos||[]).filter(k=>c.views[k]),perr=false;
   if(Store.mode==='cloud'&&CL.dek){for(const k of Object.keys(c.views)){const v=c.views[k];if(!v.canvas||v.photoSaved)continue;try{await CL.putPhoto(c.id,k,await photoBlob(v.canvas));v.photoSaved=true;if(!photos.includes(k))photos.push(k)}catch(e){perr=true}}}
   if(photos.length)body.photos=photos;c.photos=photos;if(perr)toast('写真の保存に失敗しました。もう一度「変更を保存」を押してください');
@@ -1300,6 +1322,7 @@ const ACT={
  printReport:()=>printReport(),
  toggleFast:()=>toggleFast(),
  updSeen:()=>updSeen(),
+ preSave:()=>preSave(),
  updReload:()=>location.reload(),
  updLater:()=>{const b=$('#updBar');if(b)b.remove();updChecked=Date.now()},
  savePdf:()=>savePdf(),
