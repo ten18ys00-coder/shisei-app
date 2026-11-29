@@ -693,6 +693,28 @@ function unpack(s){const views={};const sv=s.views||{};for(const k in sv){const 
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
+/* ---------- アップデートのお知らせ ---------- */
+const APP_VERSION='2026.11.29';
+const CHANGELOG=[
+ {v:'2026.11.29',d:'11月29日',items:['アップデートがあると、このお知らせが出るようになりました','アプリを開いたままでも、新しい版が出たら画面の上でお知らせします']},
+ {v:'2026.11.27',d:'11月27日',items:['姿勢の解析が速くなりました。遅い端末向けに撮影画面へ「速さ優先」ボタンを追加','歩行分析を全院・お試し版で使えるように（前・後ろからの動画、2〜3mの往復でもOK）','歩行分析が遅い端末でも速く終わるように。歩いた動画も暗号化して保存し、前回と並べて見られます','結果からRe:MOVE（自主トレ）へ運動を渡せるように','アプリを更新しても、前の患者さんの記録はすべて引き継がれます']},
+ {v:'2026.11.26',d:'11月26日',items:['Androidで、ホーム画面にアプリとして追加できるように','姿勢の撮影にガイド線と水平線']},
+ {v:'2026.11.25',d:'11月25日',items:['撮った写真も暗号化して保存。後から開いた記録のレポート・印刷にも写真が載ります','レポートを印刷できるように（A4・PDF）']}
+];
+function showUpdateNotice(){try{if(st.view==='lock')return;let seen=localStorage.getItem('shisei-seen-ver');
+  if(!seen){const used=localStorage.getItem('shisei-last-code')||localStorage.getItem('shisei-theme')!==null||localStorage.getItem('shisei-auth');seen=used?'2026.11.24':APP_VERSION;if(!used){localStorage.setItem('shisei-seen-ver',APP_VERSION);return}}
+  const news=CHANGELOG.filter(c=>c.v>seen).slice(0,4);if(!news.length){if(seen!==APP_VERSION)localStorage.setItem('shisei-seen-ver',APP_VERSION);return}
+  const m=$('#modal');if(m&&!m.hidden){setTimeout(showUpdateNotice,3000);return}
+  openModal('<h2>アップデートのお知らせ</h2>'+news.map(c=>'<h3 style="margin:14px 0 4px;font-size:15px">'+esc(c.d)+'</h3><ul style="margin:0;padding-left:1.3em">'+c.items.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>').join('')+
+   (isDemo()?'':'<p class="note" style="margin-top:14px">患者さんの記録はそのまま引き継がれています。</p>')+'<div class="macts"><button class="btn pri" data-act="updSeen">OK</button></div>')}catch(e){}}
+function updSeen(){try{localStorage.setItem('shisei-seen-ver',APP_VERSION)}catch(e){}closeModal()}
+let updChecked=0;
+async function checkNewVersion(){if(Date.now()-updChecked<10*60*1000||$('#updBar'))return;updChecked=Date.now();
+ try{if(!/^https?:$/.test(location.protocol))return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);
+  if(m&&m[1]>APP_VERSION){const b=document.createElement('div');b.id='updBar';b.setAttribute('role','status');
+   b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:40;background:var(--g);color:var(--onG,#fff);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:14px';
+   b.innerHTML='<span style="flex:1">新しい版があります。記録を保存してから「更新する」を押してください。</span><button class="btn" data-act="updReload" style="min-height:36px;padding:6px 12px">更新する</button><button class="btn" data-act="updLater" aria-label="あとで" style="min-height:36px;padding:6px 10px">あとで</button>';document.body.appendChild(b)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkNewVersion()});setInterval(checkNewVersion,30*60*1000);
 function warmEngine(){setTimeout(()=>{try{if(st.view!=='lock')ensureEngine().catch(()=>{})}catch(e){}},1500)}
 function ensureEngine(){
  if(!enginePromise){st.engine='loading';updEngine();
@@ -1057,7 +1079,7 @@ async function submitLockCloud(){const L=st.lock||{mode:'login'},v=id=>(($('#'+i
   if(L.mode==='setup'){const n1=v('np1'),n2=v('np2'),len=+v('plen')||6;st.plen=len;if(!lenOk(n1,len)){st.lockErr='パスコードは'+len+'桁の数字にしてください';return render()}if(n1!==n2){st.lockErr='2回目の入力が違います';return render()}busy();
    const code=await CL.setup(n1,v('rec')||null,!!L.discard);if(code){st.lock={mode:'recovery',rec:code};return render()}return enterApp()}
  }catch(e){st.lockErr=msg(e)==='NEED_REC'?'復旧コードを入れてください（ない場合は「復旧コードがない」を押してください）':msg(e);render()}}
-async function enterApp(){st.lock=null;st.lockErr='';applyClinic();go('home');await runPendingImports();await loadPatients();warmEngine()}
+async function enterApp(){st.lock=null;st.lockErr='';applyClinic();go('home');await runPendingImports();await loadPatients();warmEngine();setTimeout(showUpdateNotice,800)}
 async function runLocalMigration(){if(Store.mode!=='cloud'||!CL.dek||!CL.clinic||!CL.clinic.is_admin||isDemo())return;let j=null;try{j=JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){return}
  const ps=(j&&Array.isArray(j.patients)?j.patients:[]).filter(p=>p&&p.id&&p.id!==CFG_ID&&p.kind!=='cfg');if(!ps.length)return;let np=0,ns=0;
  try{for(const p of ps){await CL.savePatient(p);np++;for(const x of ((j.sessions||{})[p.id]||[])){if(!x||!x.id)continue;await CL.saveSession(p.id,x.id,x);ns++}}
@@ -1277,6 +1299,9 @@ const ACT={
  rep:b=>{st.repPhoto=b.dataset.p==='1';(st.repKind==='gait'?gOpenReport:openReport)()},
  printReport:()=>printReport(),
  toggleFast:()=>toggleFast(),
+ updSeen:()=>updSeen(),
+ updReload:()=>location.reload(),
+ updLater:()=>{const b=$('#updBar');if(b)b.remove();updChecked=Date.now()},
  savePdf:()=>savePdf(),
  shareReport:async()=>{if(!st.report)return;const blob=await new Promise(r=>st.report.toBlob(r,'image/jpeg',0.92));const file=new File([blob],repName(),{type:'image/jpeg'});
   try{if(navigator.canShare&&!navigator.canShare({files:[file]}))throw new Error('x');await navigator.share({files:[file],title:st.repKind==='gait'?'歩行分析レポート':'姿勢分析レポート'})}catch(e){if(!(e&&e.name==='AbortError'))toast('この画面からは共有できませんでした。画像を長押しして保存してください')}},
@@ -2210,7 +2235,7 @@ window.__app={st,analyze,ACT,Store,makeReport,lineText,estimateRoll,detectRobust
   if(c.must_change){st.lock={mode:'setup'};st.loading=false;go('lock');return}if(!CL.dek){st.lock={mode:'unlock'};st.loading=false;go('lock');return}applyClinic()}catch(e){st.loadErr=msg(e)}}
  if(Store.mode==='gas'){try{const a=await gs('apiAuthStatus',AUTH.token);if(!a||!a.ok){st.lock={set:!!(a&&a.set)};st.loading=false;go('lock');return}}catch(e){st.loadErr=msg(e)}}
  if(Store.mode==='cloud'&&CL.dek)await runPendingImports();
- await loadPatients();if(st.view!=='lock')warmEngine()})();
+ await loadPatients();if(st.view!=='lock'){warmEngine();setTimeout(showUpdateNotice,800)}setTimeout(checkNewVersion,60*1000)})();
 }
 </script>
 </body>
