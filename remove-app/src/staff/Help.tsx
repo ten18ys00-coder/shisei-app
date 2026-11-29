@@ -26,6 +26,10 @@ export function Help({ demo }: { demo: boolean }) {
         <div className="mb-1 font-bold text-gold-700">先生の動画を使うには</div>
         「運動ライブラリ」で運動を開き、下の欄にYouTubeの限定公開URLを貼ります。その運動には人型アニメーションに加えて先生の動画が出ます。新しい運動は「院オリジナルを追加」から作れます（近い動きの人型アニメーションを借りることもできます）。
       </div>
+      <div className="rounded-2xl bg-beige-50 p-4 text-[14px] leading-relaxed">
+        <div className="mb-1 font-bold text-gold-700">からだ図鑑（施術中の説明用）</div>
+        「からだ図鑑」で筋肉を選ぶと、骨と筋肉が動く図が出ます。筋肉が縮むと太くなり、どこからどこへついているか（起始・停止）が見られます。「図だけ大きく」で患者さんに見せやすくなり、左右の矢印で次の筋肉へ移れます。灰色は反対の働きをする筋肉です。下の「関係する運動」から、そのまま運動の説明も開けます。
+      </div>
       <div className="rounded-2xl border border-line p-4 text-[13px] leading-relaxed text-muted">
         <div className="mb-1 font-bold text-ink">データについて</div>
         {demo

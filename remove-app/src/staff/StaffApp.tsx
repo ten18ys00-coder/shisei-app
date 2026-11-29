@@ -1,6 +1,6 @@
 // 先生・スタッフ用の画面
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, HelpCircle, LogOut, RefreshCw, Users } from 'lucide-react';
+import { BookOpen, Bone, HelpCircle, LogOut, RefreshCw, Users } from 'lucide-react';
 import type { StaffBackend } from '../lib/backend';
 import { DemoPatient, PreviewPatient, CloudPatient, resetDemo, supabase } from '../lib/backend';
 import { buildLib } from '../lib/library';
@@ -14,11 +14,12 @@ import { PrintSheet } from './Handoff';
 import { PatientApp } from '../patient/PatientApp';
 import { APP_BY, APP_NAME, APP_VERSION } from '../config';
 import { Help } from './Help';
+import { AnatomyPage } from './AnatomyPage';
 
-type Page = 'patients' | 'library' | 'help';
+type Page = 'patients' | 'library' | 'anatomy' | 'help';
 
 export function StaffApp({ backend }: { backend: StaffBackend }) {
-  const [page, setPage] = useState<Page>('patients');
+  const [page, setPage] = useState<Page>(() => (typeof location !== 'undefined' && location.hash === '#anatomy' ? 'anatomy' : 'patients'));
   const [patients, setPatients] = useState<Patient[] | null>(null);
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [entries, setEntries] = useState<Record<string, LibData>>({});
@@ -97,6 +98,7 @@ export function StaffApp({ backend }: { backend: StaffBackend }) {
             <nav className="ml-auto hidden gap-1 sm:flex">
               <NavBtn on={page === 'patients'} onClick={() => { setPage('patients'); setOpenId(null); }} icon={<Users size={17} />}>患者さん</NavBtn>
               <NavBtn on={page === 'library'} onClick={() => setPage('library')} icon={<BookOpen size={17} />}>運動ライブラリ</NavBtn>
+              <NavBtn on={page === 'anatomy'} onClick={() => setPage('anatomy')} icon={<Bone size={17} />}>からだ図鑑</NavBtn>
               <NavBtn on={page === 'help'} onClick={() => setPage('help')} icon={<HelpCircle size={17} />}>使い方</NavBtn>
             </nav>
             {backend.kind === 'cloud' ? (
@@ -150,6 +152,7 @@ export function StaffApp({ backend }: { backend: StaffBackend }) {
               onDelete={async (id) => { await run(() => backend.deleteLibrary(id)); setEntries((e) => { const n = { ...e }; delete n[id]; return n; }); }}
             />
           )}
+          {page === 'anatomy' && <AnatomyPage lib={lib} />}
           {page === 'help' && <Help demo={backend.kind === 'demo'} />}
           <p className="mt-10 text-center text-[11px] text-sage">{APP_NAME}　{APP_BY}　{APP_VERSION}</p>
         </main>
@@ -157,6 +160,7 @@ export function StaffApp({ backend }: { backend: StaffBackend }) {
         <nav className="safe-b fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-white/95 pt-1 backdrop-blur sm:hidden">
           <TabBtn on={page === 'patients'} onClick={() => { setPage('patients'); if (page === 'patients') setOpenId(null); }} icon={<Users size={22} />}>患者さん</TabBtn>
           <TabBtn on={page === 'library'} onClick={() => setPage('library')} icon={<BookOpen size={22} />}>ライブラリ</TabBtn>
+          <TabBtn on={page === 'anatomy'} onClick={() => setPage('anatomy')} icon={<Bone size={22} />}>からだ図鑑</TabBtn>
           <TabBtn on={page === 'help'} onClick={() => setPage('help')} icon={<HelpCircle size={22} />}>使い方</TabBtn>
         </nav>
       </div>
