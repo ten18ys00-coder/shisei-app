@@ -270,6 +270,18 @@ function sideM(v,hcm,k){
  if(cm){if(ear&&sh)ex.headFwd='耳が肩より約'+f1(Math.abs(ear.x-sh.x)*cm)+'cm'+fb(ear.x-sh.x);if(hip&&an)ex.pelvisFwd='くるぶしより約'+f1(Math.abs(hip.x-an.x)*cm)+'cm'+fb(hip.x-an.x);if(ear&&an)ex.bodyFwd='耳がくるぶしより約'+f1(Math.abs(ear.x-an.x)*cm)+'cm'+fb(ear.x-an.x)}
  return {m,ex,f,n,stat,cm,trunkCm:(sh&&hip&&cm)?(sh.x-hip.x)*f*cm:null};
 }
+/* ---------- 骨盤の前傾・後傾：横の写真で、先生が腰骨の前（上前腸骨棘）と後ろ（上後腸骨棘）をタップして測る ---------- */
+const PEL_ANT={good:[5,15],warn:[0,20]};
+function pelAnt(v,k){if(!v||!v.pel||v.pel.length<4)return null;const a=cor(v,v.pel[0]*v.ar,v.pel[1]),b=cor(v,v.pel[2]*v.ar,v.pel[3]);
+ const n=v.near||(k==='right'?'R':'L'),s=SIDE[n],nose=pt(v,0),ear=pt(v,s.ear);let f=nose&&ear?Math.sign(nose.x-ear.x):0;if(!f)f=k==='right'?1:-1;
+ const fr=(a.x-b.x)*f>=0?a:b,bk=fr===a?b:a,dx=Math.abs(fr.x-bk.x);if(dx<1e-4)return null;return Math.atan2(fr.y-bk.y,dx)*D}
+const pelAntSt=a=>a==null?null:a>=PEL_ANT.good[0]&&a<=PEL_ANT.good[1]?'ok':a>=PEL_ANT.warn[0]&&a<=PEL_ANT.warn[1]?'wn':'ng';
+const pelAntDir=a=>a==null?'':a>PEL_ANT.good[1]?'骨盤の前傾が強い（反り腰ぎみ）':a<0?'骨盤が後傾している':a<PEL_ANT.good[0]?'骨盤の前傾が少ない（後傾ぎみ）':'骨盤の前傾は目安の範囲';
+const pelAntTxt=a=>a==null?'':(a>=0?'前傾 ':'後傾 ')+f1(Math.abs(a))+'°';
+function pelSum(c,A){if(!c||!c.views)return null;A=A||analyze(c);const g=key=>{const r=(A.rows||[]).filter(x=>x.key===key);if(!r.length)return null;const v=avg(r.map(x=>x.val));return {v:Math.round(v*10)/10,d:SPEC[key].dir(v),st:stOf(v,specOf(key))}};
+ const ants=['right','left'].map(k=>c.views[k]?pelAnt(c.views[k],k):null).filter(x=>x!=null),an=ants.length?avg(ants):null;
+ const o={lr:g('pelvisTilt'),fwd:g('pelvisFwd'),rot:g('pelvisRot'),ant:an==null?null:{v:Math.round(an*10)/10,d:pelAntDir(an),st:pelAntSt(an)}};
+ return o.lr||o.fwd||o.rot||o.ant?o:null}
 let CFG={};const CFG_ID='__cfg__';
 const isDemo=()=>{try{return DEMO}catch(e){return false}};
 function specOf(k){const s=SPEC[k],o=CFG[k]||{};return {good:o.good!=null?o.good:s.good,bad:o.bad!=null?o.bad:s.bad,ofs:o.ofs||0}}
@@ -501,6 +513,12 @@ function drawView(ctx,v,kind,W,H,o){
   for(const [i,key,lab] of chain){const p=P(i),r=val(key);if(!p)continue;
    if(base){ctx.strokeStyle='rgba(211,176,108,.9)';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.moveTo(base.x,p.y);ctx.lineTo(p.x,p.y);ctx.stroke()}
    if(r)pill(lab+' '+f1(Math.abs(r.val))+'°',p.x-f*16*u,p.y,COL[r.st],f>0)}
+  if(v.pel&&v.pel.length===4){const a=cor(v,v.pel[0]*v.ar,v.pel[1]),b=cor(v,v.pel[2]*v.ar,v.pel[3]),pa={x:X(a.x),y:Y(a.y)},pb={x:X(b.x),y:Y(b.y)},an=pelAnt(v,kind),cc=COL[pelAntSt(an)]||'#d3b06c',fr=(pa.x-pb.x)*f>=0?pa:pb,bk=fr===pa?pb:pa;
+   ctx.save();ctx.setLineDash([5*u,4*u]);ctx.lineWidth=1.6*u;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.moveTo(bk.x,bk.y);ctx.lineTo(fr.x,bk.y);ctx.stroke();ctx.setLineDash([]);
+   ctx.lineWidth=3.4*u;ctx.strokeStyle=cc;ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);ctx.stroke();
+   for(const q of [pa,pb]){ctx.beginPath();ctx.arc(q.x,q.y,(o.edit?8:5)*u,0,7);ctx.fillStyle=cc;ctx.fill();ctx.lineWidth=2*u;ctx.strokeStyle='#fff';ctx.stroke()}ctx.restore();
+   pill('骨盤 '+pelAntTxt(an),Math.max(pa.x,pb.x)+10*u,(pa.y+pb.y)/2+22*u,cc,false)}
+  if(v.pelT&&o.edit){const a=cor(v,v.pelT[0]*v.ar,v.pelT[1]);ctx.save();ctx.beginPath();ctx.arc(X(a.x),Y(a.y),8*u,0,7);ctx.fillStyle='#d3b06c';ctx.fill();ctx.lineWidth=2*u;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
  }
  // points
  const pts=isF?FRONT_EDIT:sideEdit(n);
@@ -683,10 +701,10 @@ const Store={mode:'memory',
  async deleteSession(pid,sid){if(this.mode==='cloud')return CL.deleteSession(pid,sid);if(this.mode==='gas')return gs('apiDeleteSession',pid,sid);MEM.sessions[pid]=(MEM.sessions[pid]||[]).filter(x=>x.id!==sid);persist()}
 };
 const r4=n=>Math.round(n*1e4)/1e4;
-function pack(c,A){const views={};for(const k in c.views){const v=c.views[k];views[k]={lm:[].concat(...v.lm.map(a=>a.map(r4))),w:v.w?[].concat(...v.w.map(a=>a.map(r4))):null,ar:r4(v.ar),near:v.near||null,roll:Math.round((v.roll||0)*100)/100,rollSrc:v.rollSrc||'none',unc:v.unc?v.unc.map(x=>Math.round(x*1000)/1000):null,snap:v.snap?Object.keys(v.snap).map(Number):null}}
- return {date:c.date,height:c.height||null,weight:c.weight||null,care:c.care||null,ageBand:c.ageBand||null,sex:c.sex||null,comment:c.comment||'',judge:c.judge&&Object.keys(c.judge).length?c.judge:null,views,scores:A.sc,type:A.type?A.type.name:'',ver:2}}
+function pack(c,A){const views={};for(const k in c.views){const v=c.views[k];views[k]={lm:[].concat(...v.lm.map(a=>a.map(r4))),w:v.w?[].concat(...v.w.map(a=>a.map(r4))):null,ar:r4(v.ar),near:v.near||null,roll:Math.round((v.roll||0)*100)/100,rollSrc:v.rollSrc||'none',unc:v.unc?v.unc.map(x=>Math.round(x*1000)/1000):null,snap:v.snap?Object.keys(v.snap).map(Number):null,pel:v.pel&&v.pel.length===4?v.pel.map(r4):null}}
+ return {date:c.date,height:c.height||null,weight:c.weight||null,care:c.care||null,ageBand:c.ageBand||null,sex:c.sex||null,comment:c.comment||'',judge:c.judge&&Object.keys(c.judge).length?c.judge:null,views,scores:A.sc,type:A.type?A.type.name:'',pel:(()=>{try{return pelSum(c,A)}catch(e){return null}})(),ver:2}}
 const chunk=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o};
-function unpack(s){const views={};const sv=s.views||{};for(const k in sv){const v=sv[k];views[k]={lm:chunk(v.lm,4),w:v.w?chunk(v.w,3):null,ar:v.ar,near:v.near||null,roll:v.roll||0,rollSrc:v.rollSrc||'none',unc:v.unc||null,snap:v.snap?Object.fromEntries(v.snap.map(i=>[i,1])):null}}
+function unpack(s){const views={};const sv=s.views||{};for(const k in sv){const v=sv[k];views[k]={lm:chunk(v.lm,4),w:v.w?chunk(v.w,3):null,ar:v.ar,near:v.near||null,roll:v.roll||0,rollSrc:v.rollSrc||'none',unc:v.unc||null,snap:v.snap?Object.fromEntries(v.snap.map(i=>[i,1])):null,pel:Array.isArray(v.pel)&&v.pel.length===4?v.pel.slice():null}}
  return {id:s.id,date:s.date,height:s.height||null,weight:s.weight||null,care:s.care||null,comment:s.comment==null?null:s.comment,ageBand:s.ageBand||null,sex:s.sex||null,judge:s.judge||null,photos:Array.isArray(s.photos)?s.photos:null,views,saved:true,dirty:false,fromHistory:true}}
 
 /* ---------- pose engine ---------- */
@@ -694,8 +712,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.11.30';
+const APP_VERSION='2026.12.03';
 const CHANGELOG=[
+ {v:'2026.12.03',d:'12月3日',items:['骨盤の前傾・後傾の角度を測れるようにしました。側面の写真で、腰骨の前と後ろの出っ張りをタップします（撮影画面の「骨盤の前傾・後傾」）','結果の画面とレポートに「骨盤のようす」（前傾・後傾、左右の高さ、前後の位置、ねじれ）を出します。前の記録もそのまま開けて、あとから測ることもできます']},
  {v:'2026.11.30',d:'11月30日',items:['回旋（体のねじれ）の判定を厳しくしました。これまでほぼ全員が90点台でしたが、ねじれがある人は点数が下がり「注意」が出やすくなります','前に保存した記録も、開くと新しい基準で計算し直します（一覧の点数は保存したときのままです）']},
  {v:'2026.11.29b',d:'11月29日（2）',items:['保存するときに、年代・性別が空欄なら入力できるようにしました（同年代との比べに使います）','保存するときに「先生の判定」をワンタップでつけられるようにしました（院の基準づくりに使います）']},
  {v:'2026.11.29',d:'11月29日',items:['アップデートがあると、このお知らせが出るようになりました','アプリを開いたままでも、新しい版が出たら画面の上でお知らせします']},
@@ -816,7 +835,7 @@ function loadImg(file){return new Promise((res,rej)=>{const url=URL.createObject
 function pickNear(v,k){const z=n=>avg(['ear','sh','hip','kn','an'].map(q=>v.lm[SIDE[n][q]][2]));const zr=z('R'),zl=z('L');v.near=Math.abs(zr-zl)<0.02?(k==='right'?'R':'L'):(zr<zl?'R':'L')}
 
 /* ---------- state & rendering ---------- */
-const st={view:'home',patients:[],patient:null,sessions:[],cur:null,tab:'front',adjust:false,busy:{},err:{},cmpId:null,loading:true,q:'',engine:'idle',engineErr:'',repPhoto:true,report:null,ref:false,pick:false,tool:{},marker:null,autoSnap:false};
+const st={view:'home',patients:[],patient:null,sessions:[],cur:null,tab:'front',adjust:false,busy:{},err:{},cmpId:null,loading:true,q:'',engine:'idle',engineErr:'',repPhoto:true,report:null,ref:false,pick:false,pel:false,tool:{},marker:null,autoSnap:false};
 try{const mk=JSON.parse(localStorage.getItem('hosaka-marker')||'null');if(mk){st.marker=mk.c||null;st.autoSnap=!!mk.auto}}catch(e){}
 function saveMarker(){try{localStorage.setItem('hosaka-marker',JSON.stringify({c:st.marker,auto:st.autoSnap}))}catch(e){}}
 const newCur=(h,wt)=>({id:uid('s'),date:new Date().toISOString(),height:h||null,weight:wt||null,care:null,comment:null,judge:null,views:{},saved:false,dirty:false,fromHistory:false});
@@ -907,7 +926,8 @@ function vCapture(){const c=st.cur,k=st.tab,v=c.views[k],lab=VIEWS.find(o=>o.k==
   '<div class="edbar"><button class="btn'+(st.adjust?' on':'')+'" data-act="adjust">'+(st.adjust?'✓ 調整を終える':'目印を指で調整')+'</button>'+(pcCan()?'<button class="btn" data-act="pCam">撮り直す</button>':'<label class="btn" for="file">撮り直す</label>')+''+(next?'<button class="btn pri" data-act="tab" data-k="'+next.k+'">次へ：'+next.label+' →</button>':'')+'</div>'+
   (st.adjust?'<p class="hint">ずれている目印を指でドラッグして、正しい位置に合わせてください。拡大鏡で位置を確認できます。オレンジの点線の目印は、AIの推定がぶれていたところです。</p>':'')+
   (st.ref?'<p class="hint"><b>基準線：</b>写真の中のドア枠・柱・下げ振りの糸など、本当にまっすぐ縦（または水平）な線を、指でなぞってください。</p>':'')+
-  (st.pick?'<p class="hint"><b>シールの色：</b>写真の中のシールを1つタップしてください。</p>':'')+'<div class="quick" id="quick"></div>'+toolPanels(v,k)+
+  (st.pick?'<p class="hint"><b>シールの色：</b>写真の中のシールを1つタップしてください。</p>':'')+
+  (st.pel?'<p class="hint"><b>骨盤の傾き：</b>腰骨の前の出っ張り（上前腸骨棘）と、後ろの出っ張り（上後腸骨棘）を、1回ずつタップしてください（順番はどちらでも）。点は指で動かせます。</p>':'')+'<div class="quick" id="quick"></div>'+toolPanels(v,k)+
   (miss.length?'<div class="warn">'+miss.join('・')+'が写っていないか、見つけにくい状態です。該当する項目は計算できないため、頭からつま先まで入れて撮り直すと精度が上がります。</div>':'')+uncWarn(v,k)}
  return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← 戻る</button><b>'+esc(st.patient.name)+' さん</b><span class="mut">新しい分析</span></div>'+
  '<div class="eng" id="eng"></div>'+tabs+stage+'<input type="file" id="file" accept="image/*" class="vh" tabindex="-1">'+
@@ -923,7 +943,10 @@ function toolPanels(v,k){const r=v.roll||0,e=v.rollEst;
  '<details class="tool" data-t="mk"'+(st.tool.mk?' open':'')+'><summary>マーカーシール：'+sw+(st.marker?'色を登録済み':'未設定')+(v.snap&&Object.keys(v.snap).length?'・'+Object.keys(v.snap).length+'点をシールに合わせました':'')+'</summary><div class="tbody">'+
  '<p class="hint">肩峰・上前腸骨棘（側面は大転子）・膝・足首に、はっきりした色の丸シール（直径1.5cmほど）を貼って撮影すると、目印をシールの中心にぴったり合わせられます。</p>'+
  '<div class="row"><button class="btn'+(st.pick?' on':'')+'" data-act="pickMarker">'+(st.pick?'色選びをやめる':'シールの色を登録（写真のシールをタップ）')+'</button><button class="btn" data-act="snapNow"'+(st.marker?'':' disabled')+'>シールに合わせる</button></div>'+
- '<label class="chk"><input type="checkbox" id="autoSnap"'+(st.autoSnap?' checked':'')+'> 撮影後に自動でシールに合わせる</label></div></details>'}
+ '<label class="chk"><input type="checkbox" id="autoSnap"'+(st.autoSnap?' checked':'')+'> 撮影後に自動でシールに合わせる</label></div></details>'+
+ (k!=='front'?'<details class="tool" data-t="pel"'+(st.tool.pel?' open':'')+'><summary>骨盤の前傾・後傾：<b>'+(v.pel?pelAntTxt(pelAnt(v,k)):'未測定')+'</b>'+(v.pel?'（'+pelAntDir(pelAnt(v,k))+'）':'')+'</summary><div class="tbody">'+
+ '<p class="hint">写真のAIでは腰骨の前と後ろの出っ張りがわからないため、先生がタップして測ります。腰骨の前の出っ張り（上前腸骨棘）と、後ろの出っ張り（上後腸骨棘）を1回ずつタップしてください。触って確かめた位置に丸シールを貼って撮ると正確です。目安は前傾 5〜15°です（総合スコアには入りません）。</p>'+
+ '<div class="row"><button class="btn'+(st.pel?' on':'')+'" data-act="pelTap">'+(st.pel?'測るのをやめる':(v.pel?'測り直す・点を動かす':'タップして測る'))+'</button>'+(v.pel?'<button class="btn" data-act="pelClear">消す</button>':'')+'</div></div></details>':'')}
 function uncWarn(v,k){if(!v.unc)return '';const isF=k==='front',pts=isF?FRONT_EDIT:sideEdit(v.near||'R');const bad=pts.filter(i=>v.unc[i]>UNC_T&&!(v.snap&&v.snap[i])&&v.lm[i][3]>=0.35);
  return bad.length?'<div class="warn"><b>要確認：</b>'+bad.map(i=>LMN[i]||'').filter(Boolean).join('・')+'。AIの推定がぶれていた目印です（写真ではオレンジの点線）。「目印を指で調整」で位置を確かめてください。</div>':''}
 function updEngine(){const el=$('#eng');if(!el)return;const m=isFast()?'（速さ優先）':'（高精度）',t={idle:'AIエンジン：未起動',loading:'AIエンジン'+m+'：準備中…',ready:'AIエンジン'+m+'：準備完了',error:'AIエンジン：読み込みに失敗しました（'+esc(st.engineErr)+'）'}[st.engine];
@@ -932,34 +955,42 @@ function toggleFast(){const on=!isFast();try{localStorage.setItem('shisei-fast',
  updEngine();toast(on?'速さ優先にしました（AIはそのままで、確かめる回数を4回から2回に減らします。この端末だけの設定です）':'高精度に戻しました（4回確かめます）')}
 function renderQuick(){const el=$('#quick');if(!el)return;const k=st.tab,v=st.cur.views[k];if(!v){el.innerHTML='';return}
  const A=analyze({views:{[k]:v},height:st.cur.height});const rows=A.rows.filter(r=>r.vk===k).slice(0,k==='front'?4:3);
- el.innerHTML=rows.map(r=>'<span><b class="b-'+r.st+'">●</b> '+r.label+' '+f1(Math.abs(r.val))+'°'+(r.st==='ok'?'':'・'+r.dir)+'</span>').join('')}
+ el.innerHTML=rows.map(r=>'<span><b class="b-'+r.st+'">●</b> '+r.label+' '+f1(Math.abs(r.val))+'°'+(r.st==='ok'?'':'・'+r.dir)+'</span>').join('')+(k!=='front'&&v.pel?(a=>'<span><b class="b-'+pelAntSt(a)+'">●</b> 骨盤 '+pelAntTxt(a)+'</span>')(pelAnt(v,k)):'')}
 function setupEditor(){updEngine();const cv=$('#ed');if(!cv){return}const v=st.cur.views[st.tab],box=$('#sbox');
  const maxW=box.clientWidth,maxH=Math.min(window.innerHeight*0.66,760);let w=maxW,h=w/v.ar;if(h>maxH){h=maxH;w=h*v.ar}
- const ctx=fitCanvas(cv,w,h),kk=w/v.ar;let drag=null,line=null;const pts=st.tab==='front'?FRONT_EDIT:sideEdit(v.near||'R');
+ const ctx=fitCanvas(cv,w,h),kk=w/v.ar;let drag=null,line=null,pdrag=null;const pts=st.tab==='front'?FRONT_EDIT:sideEdit(v.near||'R');
  const scr=i=>{const l=v.lm[i],c=cor(v,l[0]*v.ar,l[1]);return {x:c.x*kk,y:c.y*kk}};
  const toRaw=(px,py)=>{const q=uncor(v,px/kk,py/kk);return {x:q.x/v.ar,y:q.y}};
  const draw=lp=>drawView(ctx,v,st.tab,w,h,{crop:false,edit:st.adjust,loupe:lp,sel:drag?drag.i:null,refLine:line});
- draw();renderQuick();cv.style.touchAction=(st.adjust||st.ref||st.pick)?'none':'auto';
+ draw();renderQuick();cv.style.touchAction=(st.adjust||st.ref||st.pick||st.pel)?'none':'auto';
  const pos=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
  cv.onpointerdown=e=>{const p=pos(e);
   if(st.pick){const q=toRaw(p.x,p.y),W=v.canvas.width,H=v.canvas.height,cx=Math.round(q.x*W),cy=Math.round(q.y*H),d=v.canvas.getContext('2d').getImageData(Math.max(0,cx-2),Math.max(0,cy-2),5,5).data;
    let r=0,g=0,b=0,n=0;for(let z=0;z<d.length;z+=4){r+=d[z];g+=d[z+1];b+=d[z+2];n++}st.marker=[Math.round(r/n),Math.round(g/n),Math.round(b/n)];st.pick=false;saveMarker();
    const nn=snapMarkers(v,st.tab,st.marker);if(st.cur.saved)st.cur.dirty=true;toast(nn?nn+'点の目印をシールに合わせました':'シールの色を登録しました（近くにシールが見つかりませんでした）');render();return}
+  if(st.pel&&st.tab!=='front'){const q=toRaw(p.x,p.y);
+   if(v.pel){for(const j of [0,1]){const c0=cor(v,v.pel[j*2]*v.ar,v.pel[j*2+1]);if(Math.hypot(c0.x*kk-p.x,c0.y*kk-p.y)<30){pdrag=j;try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();draw({x:p.x,y:p.y});return}}}
+   const t=[clamp(q.x,0,1),clamp(q.y,0,1)];
+   if(!v.pelT){v.pelT=t;v.pel=null;toast('もう1点、反対側の出っ張りをタップしてください')}
+   else{v.pel=[v.pelT[0],v.pelT[1],t[0],t[1]];v.pelT=null;st.pel=false;const a=pelAnt(v,st.tab);toast('骨盤：'+pelAntTxt(a)+'（'+pelAntDir(a)+'）')}
+   if(st.cur.saved)st.cur.dirty=true;render();return}
   if(st.ref){line={x0:p.x,y0:p.y,x1:p.x,y1:p.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();draw({x:p.x,y:p.y});return}
   if(!st.adjust)return;let best=null,bd=36;
   for(const i of pts){const q=scr(i),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=i}}if(best==null)return;
   const q=scr(best);drag={i:best,ox:q.x-p.x,oy:q.y-p.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();draw({i:best})};
  cv.onpointermove=e=>{const p=pos(e);
+  if(pdrag!=null){const q=toRaw(p.x,p.y);v.pel[pdrag*2]=clamp(q.x,0,1);v.pel[pdrag*2+1]=clamp(q.y,0,1);draw({x:p.x,y:p.y});return}
   if(line){line.x1=p.x;line.y1=p.y;draw({x:p.x,y:p.y});return}
   if(!drag)return;const q=toRaw(p.x+drag.ox,p.y+drag.oy),l=v.lm[drag.i];l[0]=clamp(q.x,0,1);l[1]=clamp(q.y,0,1);l[3]=1;if(v.unc)v.unc[drag.i]=0;if(v.snap)delete v.snap[drag.i];draw({i:drag.i})};
  cv.onpointerup=cv.onpointercancel=()=>{
+  if(pdrag!=null){pdrag=null;if(st.cur.saved)st.cur.dirty=true;render();return}
   if(line){const a=toRaw(line.x0,line.y0),b=toRaw(line.x1,line.y1);line=null;let ux=(b.x-a.x)*v.ar,uy=b.y-a.y;
    if(Math.hypot(ux,uy)*kk<40){toast('もう少し長く線をなぞってください');draw();return}
    let ang;if(Math.abs(uy)>=Math.abs(ux)){if(uy>0){ux=-ux;uy=-uy}ang=Math.atan2(ux,-uy)*D}else{if(ux<0){ux=-ux;uy=-uy}ang=Math.atan2(uy,ux)*D}
    if(Math.abs(ang)>8){toast('傾きが大きすぎます（8°以内の線をなぞってください）');draw();return}
    v.roll=Math.round(ang*10)/10;v.rollSrc='ref';st.ref=false;st.tool.tilt=true;if(st.cur.saved)st.cur.dirty=true;toast('基準線で '+(v.roll>0?'+':'')+f1(v.roll)+'° 補正しました');render();return}
   if(!drag)return;drag=null;if(st.cur.saved)st.cur.dirty=true;render()}}
-async function handlePhoto(k,file){st.busy[k]=true;st.err[k]='';st.adjust=false;st.ref=false;st.pick=false;render();
+async function handlePhoto(k,file){st.busy[k]=true;st.err[k]='';st.adjust=false;st.ref=false;st.pick=false;st.pel=false;render();
  try{const cv=await loadImg(file);
   const R=await detectRobust(cv,(j,n)=>{const el=$('#prog');if(el)el.textContent='AIが体の目印を探しています（'+j+'/'+n+'回目）…'});
   if(!R){st.err[k]='人物を見つけられませんでした。頭からつま先まで入るように撮り直してください。'}
@@ -996,13 +1027,25 @@ function vResult(){const c=st.cur,A=analyze(c),pv=cmpSession(),PA=pv?analyze(pv)
  '<div class="grid2"><div class="card"><h2>気になったポイント</h2>'+(A.findings.length?'<ol class="finds">'+A.findings.map(r=>'<li class="b-'+r.st+'"><b>'+VL[r.vk]+'｜'+r.dir+'<span class="n">'+f1(Math.abs(r.val))+'°'+(r.extra?'・'+r.extra:'')+'</span></b><p>'+tipOf(r)+'</p>'+((x=>x?'<p class="agecmp">'+x.txt+'</p>':'')(ageCmp(r,ageInfo(c))))+'</li>').join('')+'</ol>':'<p>大きな偏りは見られませんでした。</p>')+
  '<h3><label for="comment">先生からのコメント</label></h3><textarea id="comment" rows="6">'+esc(c.comment)+'</textarea><p class="note">レポート画像にもこのコメントが入ります。自由に書き換えてください。</p></div>'+
  (hasW?'<div class="card"><h2>体のねじれ</h2><div class="three"><canvas id="c3d" aria-label="3Dの骨格モデル"></canvas></div><p class="hint">モデルは指で左右にドラッグして回せます。金＝肩のライン、緑＝骨盤のライン。</p>'+topSVG(A.F.rot)+'</div>':'<div class="card"><h2>体のねじれ</h2><p class="mut">正面の写真を撮ると、肩と骨盤のねじれを3Dで確認できます。</p></div>')+'</div>'+
- careCard(c,A)+'<div class="card"><h2>測定項目の詳細</h2>'+judgeHead(c,A)+'<ul class="mlist">'+A.rows.map((r,i)=>(i===0||A.rows[i-1].vk!==r.vk?'<li class="gh">'+VL[r.vk]+'</li>':'')+'<li><div><small>'+r.label+'</small><b>'+(r.st==='ok'?'<span class="mut">わずかに</span>':'')+r.dir+'</b>'+(r.extra?'<small>'+r.extra+'</small>':'')+((x=>x?'<small class="agecmp">'+x.txt+'</small>':'')(ageCmp(r,ageInfo(c))))+judgeChips(c,r)+'</div><div class="mv"><span class="n">'+f1(Math.abs(r.val))+'°</span><span class="badge b-'+r.st+'">'+STL[r.st]+'</span></div></li>').join('')+
+ pelCard(c,A,pv,PA)+careCard(c,A)+'<div class="card"><h2>測定項目の詳細</h2>'+judgeHead(c,A)+'<ul class="mlist">'+A.rows.map((r,i)=>(i===0||A.rows[i-1].vk!==r.vk?'<li class="gh">'+VL[r.vk]+'</li>':'')+'<li><div><small>'+r.label+'</small><b>'+(r.st==='ok'?'<span class="mut">わずかに</span>':'')+r.dir+'</b>'+(r.extra?'<small>'+r.extra+'</small>':'')+((x=>x?'<small class="agecmp">'+x.txt+'</small>':'')(ageCmp(r,ageInfo(c))))+judgeChips(c,r)+'</div><div class="mv"><span class="n">'+f1(Math.abs(r.val))+'°</span><span class="badge b-'+r.st+'">'+STL[r.st]+'</span></div></li>').join('')+
  '</ul><p class="note">スコアは写真から計算した独自の指標で、医学的な診断ではありません。立ち方や撮影の角度でも数値は変わるため、毎回同じ条件で撮影すると比較しやすくなります。</p></div>'+
  '<div class="card"><h2>前回との比較</h2>'+(others.length?'<label class="hrow"><span>比較する記録</span><select id="cmpSel" style="width:auto">'+others.map(s=>'<option value="'+esc(s.id)+'"'+(pv&&pv.id===s.id?' selected':'')+'>'+fmtDT(s.date)+'（'+((s.scores&&s.scores.total)!=null?s.scores.total:'-')+'点）</option>').join('')+'</select></label>'+
   (PA?'<div class="cmpgrid">'+(c.views.front&&pv.views.front?'<figure><canvas class="cmp" data-k="front"></canvas><figcaption>正面</figcaption></figure>':'')+(sideK?'<figure><canvas class="cmp" data-k="'+sideK+'"></canvas><figcaption>'+VL[sideK]+'</figcaption></figure>':'')+'</div><p class="note">灰色の点線＝'+fmtDate(pv.date)+'、緑＝今回。足元をそろえて重ねています。</p>'+
   '<table><thead><tr><th>項目</th><th class="r">前回</th><th class="r">今回</th><th class="r">変化</th></tr></thead><tbody><tr><td><b>総合スコア</b></td><td class="r n">'+(PA.sc.total!=null?PA.sc.total:'-')+'</td><td class="r n">'+(A.sc.total!=null?A.sc.total:'-')+'</td><td class="r">'+(A.sc.total!=null&&PA.sc.total!=null?((A.sc.total-PA.sc.total>=0?'+':'')+(A.sc.total-PA.sc.total)+'点'):'')+'</td></tr>'+rowsCmp+'</tbody></table>'+pWorse(c,A,pv,PA):'')
   :'<p class="mut">比較できる記録がまだありません。結果を保存すると、次回からここで前回と並べて比べられます。</p>')+'</div>'+storeNote()+'</div>'+
  '<div class="actbar"><button class="btn" data-act="report">レポート画像を作る</button>'+(st.patient.id?'<button class="btn pri" id="saveBtn" data-act="save"'+(c.saved&&!c.dirty?' disabled':'')+'>'+(c.saved?(c.dirty?'変更を保存':'保存済み ✓'):'結果を保存')+'</button>':'<button class="btn pri" data-act="saveTrial">患者さんの記録に保存</button>')+'</div>'}
+function pelCard(c,A,pv,PA){const S=pelSum(c,A)||{},P=pv&&PA?(pelSum(pv,PA)||{}):{};
+ const sides=['right','left'].filter(k=>c.views[k]);
+ const prev=(o,po,ant)=>o&&po?'<small>前回 '+(ant?pelAntTxt(po.v):f1(Math.abs(po.v))+'°')+'</small>':'';
+ const row=(lab,o,po,ant,empty)=>'<li><div><small>'+lab+'</small><b>'+(o?(!ant&&o.st==='ok'?'<span class="mut">わずかに</span>':'')+esc(o.d):'<span class="mut">'+empty+'</span>')+'</b>'+prev(o,po,ant)+'</div><div class="mv">'+(o?'<span class="n">'+(ant?pelAntTxt(o.v):f1(Math.abs(o.v))+'°')+'</span><span class="badge b-'+o.st+'">'+STL[o.st]+'</span>':'')+'</div></li>';
+ const go=sides.filter(k=>c.views[k].canvas).map(k=>'<button class="btn" data-act="pelGo" data-k="'+k+'">'+VL[k]+'の写真で'+(c.views[k].pel?'測り直す':'測る')+'</button>').join('');
+ return '<div class="card"><h2>骨盤のようす</h2><ul class="mlist">'+
+  row('前傾・後傾（側面・先生がタップして測定）',S.ant,P.ant,true,sides.length?'まだ測っていません':'側面の写真で測れます')+
+  row('左右の高さ（正面）',S.lr,P.lr,false,'正面の写真で計算します')+
+  row('前後の位置（側面）',S.fwd,P.fwd,false,'側面の写真で計算します')+
+  row('ねじれ（回旋）',S.rot,P.rot,false,'正面の写真で計算します')+'</ul>'+
+  (go?'<div class="row" style="margin-top:8px">'+go+'</div>':'')+
+  '<p class="note">前傾・後傾は、腰骨の前の出っ張り（上前腸骨棘）と後ろの出っ張り（上後腸骨棘）を結ぶ線の傾きです。目安は前傾 5〜15°。写真の上でタップした位置から計算するため、触って確かめた位置に丸シールを貼って撮ると正確です。総合スコアには入りません。</p></div>'}
 /* 同年代の目安：理想（中心）から、その年代では平均してどれだけずれているか（°）
    頭の前後＝CVAの年代別平均（Zárate-Tejero 2024：10年で約1.6°、66-75歳は若年より約10°前方）
    全身・上半身・膝＝日本人健常者で60代以降に前傾と膝の曲がりが増える報告（Hasegawa 2016、Yukawa 2018ほか）を写真の角度に換算した目安 */
@@ -1155,7 +1198,7 @@ function upsertPatient(p){const i=st.patients.findIndex(x=>x.id===p.id);if(i>=0)
 /* ---------- report image ---------- */
 async function makeReport(withPhoto){
  const c=st.cur,A=analyze(c),pv=st.pv,PA=pv?analyze(pv):null,name=st.patient.id?st.patient.name:'',W=1080,M=48;
- const txt=(PROFILE.name||'')+(PROFILE.tagline||'')+(PROFILE.addr||'')+(PROFILE.tel||'')+'TEL姿勢分析レポート様同年代代以上女性男性の目安とほぼ同じです前に出ています後ろ寄りです傾いています反っています曲がっています伸びています（）・0123456789.°総合スコア正面側面回旋点前回比気になったポイント先生からのコメント姿勢タイプ栃木県宇都宮市上戸祭町702-4TEL028-666-6141※本レポートは写真から計算した姿勢評価の参考値で、医学的な診断ではありません。'+name+c.comment+(A.type?A.type.name+A.type.desc:'')+A.findings.map(r=>VL[r.vk]+r.dir+r.extra+tipOf(r)).join('')+'右側面左側面骨格のみ（ねじれ）体への負担の目安首にかかる負担腰の筋肉が余分に支える重さ頭が肩の真上にあると約5kg上半身が骨盤よりcm前体重の約%※首はスマホ首の研究（Hansraj, 2014）の数値、腰は単純な力学モデルで計算した目安です。負担がかかりやすい筋肉（推定）縮こまって負担がかかりやすい働きにくくなりやすい赤＝縮こまりやすい　青＝働きにくい出やすい不調（傾向）：おすすめのセルフケア生活のポイント※筋肉の状態は姿勢の傾向からの推定です。運動中に痛みやしびれが出たら中止して、ご相談ください。左右前から後ろから'+Object.values(MUS).map(m=>m[0]).join('')+Object.values(EX).map(e=>e.join('')).join('')+Object.values(LIFE).map(e=>e.join('')).join('')+'0123456789';
+ const txt=(PROFILE.name||'')+(PROFILE.tagline||'')+(PROFILE.addr||'')+(PROFILE.tel||'')+'TEL姿勢分析レポート様同年代代以上女性男性の目安とほぼ同じです前に出ています後ろ寄りです傾いています反っています曲がっています伸びています（）・0123456789.°総合スコア正面側面回旋点前回比気になったポイント先生からのコメント姿勢タイプ栃木県宇都宮市上戸祭町702-4TEL028-666-6141※本レポートは写真から計算した姿勢評価の参考値で、医学的な診断ではありません。'+name+c.comment+(A.type?A.type.name+A.type.desc:'')+A.findings.map(r=>VL[r.vk]+r.dir+r.extra+tipOf(r)).join('')+'右側面左側面骨格のみ（ねじれ）体への負担の目安首にかかる負担腰の筋肉が余分に支える重さ頭が肩の真上にあると約5kg上半身が骨盤よりcm前体重の約%※首はスマホ首の研究（Hansraj, 2014）の数値、腰は単純な力学モデルで計算した目安です。負担がかかりやすい筋肉（推定）縮こまって負担がかかりやすい働きにくくなりやすい赤＝縮こまりやすい　青＝働きにくい出やすい不調（傾向）：おすすめのセルフケア生活のポイント※筋肉の状態は姿勢の傾向からの推定です。運動中に痛みやしびれが出たら中止して、ご相談ください。左右前から後ろから'+Object.values(MUS).map(m=>m[0]).join('')+Object.values(EX).map(e=>e.join('')).join('')+Object.values(LIFE).map(e=>e.join('')).join('')+'0123456789'+'骨盤のようす前傾後傾目安左右の高さ前後の位置ねじれ反り腰ぎみ少ない強い範囲';
  try{await Promise.all(['400','500','700'].map(w=>document.fonts.load(w+' 24px "Zen Kaku Gothic New"',txt)).concat(document.fonts.load('700 24px "Inter Tight"','0123456789+-')))}catch(e){}
  const cv=document.createElement('canvas');cv.width=W;cv.height=8000;const x=cv.getContext('2d');
  const C=Object.assign({paper:'#f7f3ea',card:'#fffdf8',g:'#1f4436',g2:'#2f6a54',gold:'#a8843f',gl:'#d3b06c',ink:'#1b2420',mut:'#5f675f',line:'#e2dac8',ok:'#2f7a5a',wn:'#a8650f',ng:'#b23b27'},(THEME&&THEME.report)||{});
@@ -1181,6 +1224,8 @@ async function makeReport(withPhoto){
  if(A.type){F(400,26);x.fillStyle=C.ink;wrapT(A.type.desc,W-2*M).forEach(l=>{y+=40;x.fillText(l,M,y)})}
  if(A.tags.length){y+=22;F(500,24);let tx=M;A.tags.forEach(t=>{const w=x.measureText(t).width+32;if(tx+w>W-M){tx=M;y+=52}x.fillStyle='#ece5d4';rr(x,tx,y,w,42,21);x.fill();x.fillStyle=C.ink;x.fillText(t,tx+16,y+30);tx+=w+10});y+=42}
  y+=36;
+ {const PS=pelSum(c,A);if(PS){const L=[];if(PS.ant)L.push('前傾・後傾：'+pelAntTxt(PS.ant.v)+'（'+PS.ant.d+'・目安 前傾5〜15°）');if(PS.lr)L.push('左右の高さ：'+f1(Math.abs(PS.lr.v))+'°（'+PS.lr.d+'）');if(PS.fwd)L.push('前後の位置：'+f1(Math.abs(PS.fwd.v))+'°（'+PS.fwd.d+'）');if(PS.rot)L.push('ねじれ：'+f1(Math.abs(PS.rot.v))+'°（'+PS.rot.d+'）');
+  F(700,32);x.fillStyle=C.ink;x.fillText('骨盤のようす',M,y);y+=6;F(400,26);L.forEach(l=>wrapT('・'+l,W-2*M).forEach(t=>{y+=40;x.fillStyle=C.ink;x.fillText(t,t.startsWith('・')?M:M+26,y)}));y+=56}}
  const vs=VIEWS.filter(o=>c.views[o.k]);if(vs.length){const gw=20,iw=(W-2*M-gw*2)/3,ih=Math.round(iw*4/3),off=(W-2*M-(vs.length*iw+(vs.length-1)*gw))/2;
   vs.forEach((o,i)=>{const oc=document.createElement('canvas');oc.width=Math.round(iw*2);oc.height=ih*2;const ox=oc.getContext('2d');ox.scale(2,2);drawView(ox,c.views[o.k],o.k,iw,ih,{crop:true,photo:withPhoto,um:1.45});
    const ix=M+off+i*(iw+gw);x.save();rr(x,ix,y,iw,ih,18);x.clip();x.drawImage(oc,ix,y,iw,ih);x.restore();x.textAlign='center';F(500,24);x.fillStyle=C.mut;x.fillText(o.label,ix+iw/2,y+ih+36)});
@@ -1286,12 +1331,15 @@ const ACT={
  toPatient:()=>go('patient'),
  startCapture:()=>{st.cur=newCur(st.patient.height,st.patient.weight);st.cur.ageBand=st.patient.ageBand||null;st.cur.sex=st.patient.sex||null;st.tab='front';st.adjust=false;st.err={};go('capture');ensureEngine().catch(()=>{})},
  trial:()=>{st.patient={id:null,name:'お試し',height:null};st.sessions=[];ACT.startCapture()},
- tab:b=>{st.tab=b.dataset.k;st.adjust=false;st.ref=false;st.pick=false;render()},
- adjust:()=>{st.adjust=!st.adjust;st.ref=false;st.pick=false;render()},
+ tab:b=>{st.tab=b.dataset.k;st.adjust=false;st.ref=false;st.pick=false;st.pel=false;render()},
+ adjust:()=>{st.adjust=!st.adjust;st.ref=false;st.pick=false;st.pel=false;render()},
+ pelTap:()=>{st.pel=!st.pel;st.adjust=false;st.ref=false;st.pick=false;st.tool.pel=true;const v=st.cur&&st.cur.views[st.tab];if(v)v.pelT=null;render()},
+ pelClear:()=>{const v=st.cur&&st.cur.views[st.tab];if(v){v.pel=null;v.pelT=null}st.pel=false;if(st.cur&&st.cur.saved)st.cur.dirty=true;render()},
+ pelGo:b=>{const k=b.dataset.k;if(!st.cur||!st.cur.views[k])return;st.tab=k;st.pel=true;st.adjust=false;st.ref=false;st.pick=false;st.tool.pel=true;st.cur.views[k].pelT=null;go('capture')},
  rollAuto:()=>{const v=st.cur.views[st.tab];if(!v||!v.rollEst||v.rollEst.roll==null)return;v.roll=v.rollEst.roll;v.rollSrc='auto';if(st.cur.saved)st.cur.dirty=true;render()},
  rollZero:()=>{const v=st.cur.views[st.tab];if(!v)return;v.roll=0;v.rollSrc='none';if(st.cur.saved)st.cur.dirty=true;render()},
- rollRef:()=>{st.ref=!st.ref;st.adjust=false;st.pick=false;st.tool.tilt=true;render()},
- pickMarker:()=>{st.pick=!st.pick;st.adjust=false;st.ref=false;st.tool.mk=true;render()},
+ rollRef:()=>{st.ref=!st.ref;st.adjust=false;st.pick=false;st.pel=false;st.tool.tilt=true;render()},
+ pickMarker:()=>{st.pick=!st.pick;st.adjust=false;st.ref=false;st.pel=false;st.tool.mk=true;render()},
  snapNow:()=>{const v=st.cur.views[st.tab];if(!v||!st.marker)return;const n=snapMarkers(v,st.tab,st.marker);if(st.cur.saved)st.cur.dirty=true;toast(n?n+'点の目印をシールに合わせました':'目印の近くにシールが見つかりませんでした');render()},
  toCapture:()=>{if(st.cur&&st.cur.fromHistory)return go('patient');go('capture')},
  toResult:()=>{st.cmpId=null;go('result')},
