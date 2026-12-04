@@ -27,3 +27,5 @@
 - 公開ファイルは `re-move/`、ソースは `remove-app/`（`npm run build:web` の結果 `docs/` を `re-move/` にコピー）。姿勢アプリとは別のアプリで、保存先は Supabase の `ex_*` テーブル。
 - 姿勢分析・歩行分析の結果画面「おすすめの運動」の下の「Re:MOVEで運動を渡す」（ほさか整骨院のみ）から、チェックした運動を Re:MOVE に提案として送る。姿勢アプリの患者IDでつなぎ、名前は送らない（Re:MOVE では呼び名を使う）。
 - 姿勢アプリの表（patients / sessions / gait_sessions）は Re:MOVE から読むだけで、書き換えない。
+- 古いGoogle（Apps Script）のURLは「新しいURLに移りました」の案内だけを出すようにした（2026-12-04）。これからは更新してもGoogleドライブへ本体をアップロードしない。
+- 使い方ガイド（guide.html）・利用規約（terms.html）・患者さんへの説明と同意書（consent.html、?clinic=院コード で院名入り）も、機能を変えたら合わせて直す。

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>姿勢分析・歩行分析についてのご説明と同意書</title>
+<style>
+:root{--g:#1f4436;--ink:#1d2622;--mut:#5d6964;--line:#d9d3c6;--paper:#fbf8f2}
+*{box-sizing:border-box}
+body{margin:0;background:#efe9de;color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;line-height:1.75;font-size:15px}
+.sheet{max-width:760px;margin:16px auto;background:var(--paper);padding:28px 30px 34px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+h1{font-size:21px;line-height:1.45;margin:0 0 4px;color:var(--g)}
+.clinic{margin:0 0 18px;color:var(--mut);font-size:14px}
+h2{font-size:15.5px;margin:18px 0 4px;color:var(--g);border-left:4px solid var(--g);padding-left:8px}
+p,li{margin:4px 0}
+ul{padding-left:1.3em;margin:4px 0}
+.box{border:1.5px solid var(--g);border-radius:10px;padding:14px 16px;margin-top:22px}
+.box h2{border:0;padding:0;margin-top:0}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.chk i{flex:none;width:18px;height:18px;border:1.5px solid var(--ink);border-radius:3px;margin-top:4px}
+.sign{display:grid;grid-template-columns:auto 1fr;gap:12px 10px;margin-top:14px;align-items:end}
+.sign span{white-space:nowrap}
+.sign b{display:block;border-bottom:1px solid var(--ink);height:28px}
+.note{color:var(--mut);font-size:13px}
+.bar{max-width:760px;margin:12px auto 0;display:flex;gap:10px;justify-content:flex-end;padding:0 8px}
+.bar button{font:inherit;font-weight:700;border:0;border-radius:10px;background:var(--g);color:#fff;padding:10px 18px;cursor:pointer}
+@media print{
+ body{background:#fff;font-size:10.3pt;line-height:1.5}
+ h1{font-size:16pt} h2{font-size:11pt;margin:9px 0 2px} p,li{margin:2px 0} .box{margin-top:12px;padding:10px 14px} .sign{gap:8px 10px;margin-top:8px} .sign b{height:24px}
+ .bar{display:none}
+ .sheet{box-shadow:none;margin:0;padding:0;max-width:none;background:#fff}
+ @page{size:A4;margin:11mm 13mm}
+ .box{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" onclick="print()">印刷する</button></div>
+<main class="sheet">
+<h1>姿勢分析・歩行分析についての<br>ご説明と同意書</h1>
+<p class="clinic" id="clinic">（院名）</p>
+
+<p>当院では、施術の方針を決めたり、体の変化を一緒に確かめたりするために、写真や動画を使った姿勢分析・歩行分析を行っています。内容をお読みいただき、同意いただける場合は下の欄にご記入ください。</p>
+
+<h2>1．どんなことをするか</h2>
+<ul>
+<li>立った姿勢を正面と左右の横から撮影し、歩く様子を動画で撮影します。必要に応じて、腰まわりを横から撮影します。</li>
+<li>AIが写真や動画から体の目印（耳・肩・腰・ひざ・足首など）の位置を読み取り、姿勢や歩き方のかたよりを角度や点数で表します。</li>
+<li>位置を正確にするため、腰骨などに小さな丸いシールを貼ることがあります。体のラインがわかる服装でお願いすることがあります。</li>
+<li>この分析は医療機器による検査や診断ではありません。結果は施術の参考として、施術者が確かめながら使います。</li>
+</ul>
+
+<h2>2．記録の保存と管理</h2>
+<ul>
+<li>お名前・ふりがな・メモ・コメント・写真・動画は、当院の端末で暗号化（鍵をかけること）してから保存します。当院のパスコードがなければ読むことができず、システムの運営者も見ることはできません。</li>
+<li>保存先は、Supabase（米国の会社）が提供するクラウドの、日本国内（東京）のサーバーです。</li>
+<li>記録は施術の記録として当院が保管します（原則として、最後の施術から5年）。期間が過ぎたもの、または削除のお申し出があったものは削除します。</li>
+</ul>
+
+<h2>3．統計への利用（ご希望で選べます）</h2>
+<ul>
+<li>姿勢分析の精度を高めるため、<b>お名前を含まない測定値</b>（体の目印の位置・角度・点数と、年代・性別・身長）を、システムの運営者（ほさか整骨院）が統計としてまとめて使うことがあります。</li>
+<li>写真・動画・お名前・コメントは統計に使いません。統計の結果を発表するときも、個人や院がわからない形にします。</li>
+<li>統計への利用に同意されなくても、分析や施術はこれまでどおり受けられます。</li>
+</ul>
+
+<h2>4．そのほか</h2>
+<ul>
+<li>法令にもとづく場合を除き、記録をご本人の同意なく第三者に渡すことはありません。</li>
+<li>同意はいつでも取り消すことができます。写真や記録の削除をご希望のときは、当院にお申し出ください。</li>
+<li>撮影した写真は、施術の説明や結果のお渡し（印刷・LINEなど）にも使います。</li>
+</ul>
+
+<div class="box">
+<h2>同意欄</h2>
+<div class="chk"><i></i><span>上の説明を読み、姿勢・歩き方の撮影と、記録の保存に同意します。</span></div>
+<div class="chk"><i></i><span>お名前を含まない測定値を、統計に使うことにも同意します（任意）。</span></div>
+<div class="sign">
+<span>同意日</span><b></b>
+<span>お名前（ご本人）</span><b></b>
+<span>代理の方（18歳未満の場合など）</span><b></b>
+</div>
+</div>
+<p class="note" style="margin-top:14px">お問い合わせ：<span id="contact">当院までお気軽にどうぞ。</span></p>
+</main>
+<script>
+(function(){var c=new URLSearchParams(location.search).get('clinic');if(!c)return;
+ fetch('https://gyvthlwsicjhrmszkvdc.supabase.co/rest/v1/rpc/clinic_brand',{method:'POST',headers:{'apikey':'sb_publishable_mv5iUEYAPpSlxTbpOkebVQ_xdw53or0','Content-Type':'application/json'},body:JSON.stringify({p_code:c})})
+ .then(function(r){return r.ok?r.json():null}).then(function(b){if(!b||!b.name)return;
+  document.getElementById('clinic').textContent=b.name+(b.addr?'　'+b.addr:'')+(b.tel?'　TEL '+b.tel:'');
+  document.getElementById('contact').textContent=b.name+(b.tel?'（'+b.tel+'）':'');document.title=b.name+'｜'+document.title}).catch(function(){})})();
+</script>
+</body>
+</html>

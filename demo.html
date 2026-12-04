@@ -709,8 +709,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.12.04b';
+const APP_VERSION='2026.12.04c';
 const CHANGELOG=[
+ {v:'2026.12.04c',d:'12月4日（3）',items:['使い方ガイドと利用規約を、ホームと結果の画面のいちばん下から開けるようにしました']},
  {v:'2026.12.04b',d:'12月4日（2）',items:['骨盤の前傾・後傾を、腰だけ別に撮った写真でも測れるようにしました（撮影画面の側面のタブ、または結果の「骨盤のようす」から）。撮ったときのスマホの傾きは水平器で補正します','右と左の両方を測ると、左右それぞれの角度も出ます']},
  {v:'2026.12.03',d:'12月3日',items:['骨盤の前傾・後傾の角度を測れるようにしました。側面の写真で、腰骨の前と後ろの出っ張りをタップします（撮影画面の「骨盤の前傾・後傾」）','結果の画面とレポートに「骨盤のようす」（前傾・後傾、左右の高さ、前後の位置、ねじれ）を出します。前の記録もそのまま開けて、あとから測ることもできます']},
  {v:'2026.11.30',d:'11月30日',items:['回旋（体のねじれ）の判定を厳しくしました。これまでほぼ全員が90点台でしたが、ねじれがある人は点数が下がり「注意」が出やすくなります','前に保存した記録も、開くと新しい基準で計算し直します（一覧の点数は保存したときのままです）']},
@@ -852,7 +853,10 @@ const NAV={armed:false,gs(){return !!(window.google&&google.script&&google.scrip
 function render_(){gStopAll();const hb=$('#hback');if(hb)hb.hidden=st.view==='home'||st.view==='lock';const ht=$('header.top');if(ht)ht.classList.toggle('sub',st.view!=='home');setTimeout(NAV.arm,0);const m=$('#main');m.innerHTML=({home:vHome,patient:vPatient,capture:vCapture,result:vResult,calib:vCalib,lock:vLock,admin:vAdmin,gait:vGait,gres:vGaitRes})[st.view]();
  if(st.view==='home'&&!DEMO)renderList();if(st.view==='patient')drawTrend();if(st.view==='capture')setupEditor();if(st.view==='gait')setupGait();if(st.view==='gres')afterGaitRes();if(st.view==='result')afterResult();
  $('#chip').textContent=DEMO?'お試し版':({cloud:'記録：クラウド（暗号化）',gas:'記録：Googleドライブ',local:'記録：この端末のみ',memory:'記録：保存なし'}[Store.mode]||'')}
-function storeNote(){return '<p class="store">'+({cloud:'記録はクラウドに保存しています。患者さんのお名前・ふりがな・メモ・コメントはこの端末で暗号化してから保存するため、この院のパスコードを知らない人には読めません。パスコードは運営側にも伝わりません。撮った写真も同じように暗号化して保存します。名前を含まない測定値は、姿勢分析の精度を上げるために統計として利用します（写真は統計に使いません）。',gas:'記録は院長のGoogleドライブ内のスプレッドシート「ほさか整骨院_姿勢分析データ」に保存されます（スプレッドシートは院長のアカウントでしか開けません。アプリは院のパスコードを入れた端末からだけ開けます）。写真そのものは保存せず、目印の位置と数値だけを保存します。',local:'いまは記録をこの端末のブラウザにだけ一時的に保存しています。',memory:'お試し版のため、記録は保存されません。写真はこの端末の中だけで解析し、どこにも送信・保存しません。'}[Store.mode]||'')+'</p>'}
+function docLinks(){let code='';try{code=(CL&&CL.clinic&&CL.clinic.code)||''}catch(e){}const a=(h,t)=>'<a href="'+h+'" target="_blank" rel="noopener">'+t+'</a>';
+ return '<p class="note doclinks" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px">'+a('guide.html','使い方ガイド')+a('terms.html','利用規約・個人情報の取り扱い')+(isDemo()?'':a('consent.html'+(code?'?clinic='+encodeURIComponent(code):''),'患者さんへの説明と同意書（印刷用）'))+'</p>'}
+function storeNote(){return storeNote0()+docLinks()}
+function storeNote0(){return '<p class="store">'+({cloud:'記録はクラウドに保存しています。患者さんのお名前・ふりがな・メモ・コメントはこの端末で暗号化してから保存するため、この院のパスコードを知らない人には読めません。パスコードは運営側にも伝わりません。撮った写真も同じように暗号化して保存します。名前を含まない測定値は、姿勢分析の精度を上げるために統計として利用します（写真は統計に使いません）。',gas:'記録は院長のGoogleドライブ内のスプレッドシート「ほさか整骨院_姿勢分析データ」に保存されます（スプレッドシートは院長のアカウントでしか開けません。アプリは院のパスコードを入れた端末からだけ開けます）。写真そのものは保存せず、目印の位置と数値だけを保存します。',local:'いまは記録をこの端末のブラウザにだけ一時的に保存しています。',memory:'お試し版のため、記録は保存されません。写真はこの端末の中だけで解析し、どこにも送信・保存しません。'}[Store.mode]||'')+'</p>'}
 function calSamples(){const out={};Object.keys(SPEC).forEach(k=>out[k]=[]);(st.cal&&st.cal.sessions||[]).forEach(s=>{const c=unpack(s),A=analyze(c);A.rows.forEach(r=>{out[r.key].push({raw:r.raw,j:c.judge&&c.judge[jkey(r)]||null,vk:r.vk})})});return out}
 const ORD={ok:0,wn:1,ng:2};
 function calCost(S,q){let c=0;S.forEach(x=>{c+=Math.abs(ORD[stOf(x.raw-q.ofs,q)]-ORD[x.j])});return c}
