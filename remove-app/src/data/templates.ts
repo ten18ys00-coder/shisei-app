@@ -20,4 +20,11 @@ export const TEMPLATES: Template[] = [
   { id: 'hip-glute', name: 'お尻・股関節（ひざや腰の負担を減らす）', note: 'お尻の横と後ろを働かせて、ひざが内に入る・腰が反るくせを減らす。', items: ['clamshell', 'side-lying-abduction', 'bridge', 'hip-extension-stand', 'side-step', 'supine-figure4'] },
   { id: 'breath-pelvic', name: '呼吸・骨盤底（産後・尿もれ予防にも）', note: '呼吸と、お腹・骨盤の底の深い筋肉をいっしょに整える。', items: ['belly-breath', 'pursed-lip', 'rib-expansion', 'pelvic-floor', 'draw-in', 'pelvic-tilt'] },
   { id: 'desk-break', name: '仕事の合間の3分リセット（座ったまま）', note: '1時間に1回、席を立てなくてもできる。', items: ['seated-reach', 'upper-back-hug', 'thoracic-ext-chair', 'shoulder-roll', 'wrist-flex-ext', 'seated-calf-raise'] },
+  { id: 'shoulder-stable', name: '肩の安定・再発予防（インナーマッスル）', note: '肩の痛みが落ち着いてから。肩甲骨と肩の奥の筋肉を働かせる。', items: ['side-lying-er', 'band-pull-apart', 'standing-row', 'prone-scap-squeeze', 'wall-angel', 'overhead-press'] },
+  { id: 'chair-only', name: '椅子だけでできる運動（座ったまま）', note: '立つのが不安な方・長く座る方に。椅子1つで全身を動かす。', items: ['seated-arm-raise', 'seated-punch', 'seated-row', 'seated-side-bend', 'seated-hip-abduction', 'seated-knee-hug', 'seated-toe-heel'] },
+  { id: 'trip-prevent', name: 'つまずき・ふらつき予防（歩く力）', note: '足首・すねの力と体重移動を練習。壁や手すりのそばで。', items: ['seated-toe-raise', 'heel-walk', 'toe-walk', 'weight-shift-side', 'standing-knee-up-hold', 'step-over'] },
+  { id: 'achilles-heel', name: 'かかと・アキレス腱・ふくらはぎ', note: '朝の一歩目が痛い・走ると張る方に。伸ばす→鍛えるの順で。', items: ['towel-calf-stretch', 'soleus-stretch', 'ball-roll-sole', 'calf-raise-bent-knee', 'calf-raise-step', 'step-stretch-achilles'] },
+  { id: 'lowback-extension', name: '腰（前かがみがつらい方）', note: '反らすと楽になるタイプの腰の痛みに。脚のしびれが強くなる場合は中止して先生に。', items: ['standing-pelvic-tilt', 'back-extension-stand', 'prone-press-up', 'standing-hip-flexor-stretch', 'thomas-stretch'] },
+  { id: 'core-advanced', name: '体幹（上級・スポーツ）', note: '中級が楽にできるようになってから。', items: ['hollow-hold', 'bear-hold', 'mountain-climber', 'side-plank-dip', 'reverse-plank', 'bridge-march'] },
+  { id: 'warm-up', name: '運動前のウォーミングアップ', note: '部活・ランニング・試合の前に。動きながら筋肉を温める。', items: ['leg-swing', 'butt-kicks', 'high-knees', 'lunge-reach', 'inchworm', 'jumping-jack'] },
 ];

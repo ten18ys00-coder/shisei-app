@@ -1,6 +1,8 @@
 // 運動ライブラリ（ほさか整骨院オリジナル。文章・動きはすべて院のために新しく作ったもの）
 import type { Anim, Pose } from '../figure/model';
 import { EXERCISES_MORE } from './exercises-more';
+import { EXERCISES_MORE2 } from './exercises-more2';
+import { EXERCISES_MORE3 } from './exercises-more3';
 
 export type Area = 'neck' | 'shoulder' | 'arm' | 'back' | 'lowback' | 'hip' | 'knee' | 'ankle' | 'core' | 'posture' | 'whole';
 export type Purpose = 'stretch' | 'strength' | 'mobility' | 'balance' | 'relax';
@@ -917,7 +919,7 @@ const BASE_LIST: Exercise[] = [
 ];
 
 // 追加分とまとめ、部位の順に並べる（同じ部位の中は元の順番のまま）
-export const EXERCISES: Exercise[] = [...BASE_LIST, ...EXERCISES_MORE]
+export const EXERCISES: Exercise[] = [...BASE_LIST, ...EXERCISES_MORE, ...EXERCISES_MORE2, ...EXERCISES_MORE3]
   .map((e, i) => ({ e, i, a: AREA_ORDER.indexOf(e.areas[0] ?? 'whole') }))
   .sort((x, y) => x.a - y.a || x.i - y.i)
   .map((x) => x.e);
