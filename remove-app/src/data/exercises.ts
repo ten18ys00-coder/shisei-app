@@ -1,5 +1,6 @@
 // 運動ライブラリ（ほさか整骨院オリジナル。文章・動きはすべて院のために新しく作ったもの）
 import type { Anim, Pose } from '../figure/model';
+import { EXERCISES_MORE } from './exercises-more';
 
 export type Area = 'neck' | 'shoulder' | 'arm' | 'back' | 'lowback' | 'hip' | 'knee' | 'ankle' | 'core' | 'posture' | 'whole';
 export type Purpose = 'stretch' | 'strength' | 'mobility' | 'balance' | 'relax';
@@ -44,7 +45,7 @@ const QUAD: Partial<Pose> = { t: 80, h1: 80, k1: 90, a1: 90, h2: 80, k2: 90, a2:
 const LONGSIT: Partial<Pose> = { t: -8, h1: 82, k1: 0, a1: 4, h2: 82, k2: 0, a2: 4, s1: -28, e1: 0, w1: -70, s2: -28, e2: 0, w2: -70 };
 const PRONE_ELBOW: Partial<Pose> = { t: 90, c: -22, n: -6, h1: 0, k1: 0, a1: 88, h2: 0, k2: 0, a2: 88, s1: 68, e1: 90, s2: 68, e2: 90 };
 
-export const EXERCISES: Exercise[] = [
+const BASE_LIST: Exercise[] = [
   // ================= 姿勢 =================
   {
     id: 'wall-posture', name: '壁で姿勢リセット', areas: ['posture', 'back', 'neck'], purpose: ['mobility'], position: 'stand', level: 1,
@@ -546,7 +547,7 @@ export const EXERCISES: Exercise[] = [
     points: ['つま先は正面か少し下向き', '体が後ろに倒れないように'],
     anim: {
       view: 'front', anchor: 'pelvis', props: [{ type: 'mat' }], focus: ['hipSide'],
-      base: { t: -90, s1: 176, e1: 90, s2: 6, e2: 8, h1: 2, h2: 2, n: -4 },
+      base: { t: -90, s1: 176, e1: 8, s2: 6, e2: 8, h1: 2, h2: 2, n: -4 },
       keys: [
         { p: {}, d: 1, hold: 0.3 },
         { p: { h2: 38 }, d: 1.4, hold: 0.8, cue: '上げて1秒' },
@@ -914,5 +915,11 @@ export const EXERCISES: Exercise[] = [
     },
   },
 ];
+
+// 追加分とまとめ、部位の順に並べる（同じ部位の中は元の順番のまま）
+export const EXERCISES: Exercise[] = [...BASE_LIST, ...EXERCISES_MORE]
+  .map((e, i) => ({ e, i, a: AREA_ORDER.indexOf(e.areas[0] ?? 'whole') }))
+  .sort((x, y) => x.a - y.a || x.i - y.i)
+  .map((x) => x.e);
 
 export const EX_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));

@@ -32,7 +32,7 @@ Re:MOVE ではメニュー作成画面に提案が出て、先生が選んでメ
 ほさか整骨院（院コード hosaka）のときだけボタンが出ます。
 
 ## 運動ライブラリ
-`src/data/exercises.ts`：55種類。説明文と動き（人型アニメーション）はすべて院のために新しく作ったものです。
+`src/data/exercises.ts`（基本）と `src/data/exercises-more.ts`（追加）：合わせて110種類。説明文と動き（人型アニメーション）はすべて院のために新しく作ったものです。
 動きは `src/figure/` の骨格モデル（関節の角度）で描いています。
 `npx tsx tools/sheet.ts /tmp/sheet.svg` で全運動のポーズを一覧画像にして確認できます。
 

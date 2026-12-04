@@ -133,6 +133,7 @@ function propsAttached(anim: Anim, k: Skeleton, layer: 'under' | 'over') {
       let c: Pt;
       if (pr.at === 'knees') c = k.view === 'front' ? { x: (k.knee1.x + k.knee2.x) / 2, y: (k.knee1.y + k.knee2.y) / 2 } : { x: k.knee1.x, y: k.knee1.y };
       else if (pr.at === 'ankles') c = { x: (k.ankle1.x + k.ankle2.x) / 2, y: (k.ankle1.y + k.ankle2.y) / 2 };
+      else if (pr.at === 'sole1') c = { x: (k.heel1.x + k.ball1.x) / 2, y: FLOOR - r0 * (1 - 0.22 * sq) };
       else c = k.wrist1;
       s += `<ellipse cx="${f(c.x)}" cy="${f(c.y)}" rx="${f(r0 * (1 + 0.12 * sq))}" ry="${f(r0 * (1 - 0.22 * sq))}" fill="#efe3c6" stroke="${COLORS.propDark}" stroke-width="1.4" opacity="0.95"/>`;
     }
@@ -175,7 +176,7 @@ export function renderFrame(anim: Anim, time: number, opts: RenderOpts = {}): Re
   const far = opts.mono ? '#a9a9a9' : COLORS.far;
   const near = opts.mono ? '#333333' : COLORS.near;
   let s = '';
-  s += `<line x1="${f(box.x)}" y1="${FLOOR + 1}" x2="${f(box.x + box.w)}" y2="${FLOOR + 1}" stroke="${COLORS.floor}" stroke-width="2"/>`;
+  if (!anim.noFloor) s += `<line x1="${f(box.x)}" y1="${FLOOR + 1}" x2="${f(box.x + box.w)}" y2="${FLOOR + 1}" stroke="${COLORS.floor}" stroke-width="2"/>`;
   s += propsBack(anim, fixed, box);
   s += propsAttached(anim, k, 'under');
   if (k.view === 'side') {

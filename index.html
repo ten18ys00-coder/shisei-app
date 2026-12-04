@@ -408,13 +408,13 @@ function careSel(c,C){if(c.care)return c.care;return {ex:C.ex.slice(0,4).map(e=>
 const REMOVE={url:'https://ten18ys00-coder.github.io/shisei-app/re-move/',clinics:['hosaka'],
  // 姿勢アプリのおすすめ運動 → Re:MOVE の運動
  map:{chin:'chin-tuck',neckS:'neck-side-stretch',neckSide:'neck-side-stretch',pecS:'chest-open',wall:'wall-slide',towel:'towel-thoracic',psoasS:'half-kneel-hip-flexor',
-  quadS:'standing-quad-stretch',drawin:'draw-in',bridge:'bridge',hamS:'hamstring-chair',deadbug:'dead-bug',kneeup:'marching-sit',clam:'side-lying-abduction',sideS:'side-bend',
+  quadS:'standing-quad-stretch',drawin:'draw-in',bridge:'bridge',hamS:'hamstring-chair',deadbug:'dead-bug',kneeup:'marching-sit',clam:'clamshell',openbook:'open-book',sideS:'side-bend',
   adduct:'inner-thigh-ball',addS:'butterfly',softknee:'soft-knee-stand',calfS:'calf-stretch-wall',sls:'single-leg-stand',squatK:'chair-squat',towelG:'towel-gather'},
  names:{'chin-tuck':'あご引き運動','neck-side-stretch':'首の横のストレッチ','chest-open':'胸を開く（手を後ろで組む）','wall-slide':'ウォールスライド（壁で腕上げ）','towel-thoracic':'タオルで胸を開く',
   'half-kneel-hip-flexor':'股関節の前のストレッチ（片ひざ立ち）','standing-quad-stretch':'太もも前のストレッチ（立って）','draw-in':'お腹へこませ呼吸（ドローイン）','bridge':'お尻上げ（ヒップリフト）',
   'hamstring-chair':'太もも裏のストレッチ（椅子）','dead-bug':'デッドバグ','marching-sit':'座って足踏み','side-lying-abduction':'横向き脚上げ（お尻の横）','side-bend':'体側のばし',
   'inner-thigh-ball':'内ももでボールつぶし','butterfly':'内もものストレッチ（足裏合わせ）','soft-knee-stand':'ひざをゆるめて立つ練習','calf-stretch-wall':'ふくらはぎのストレッチ（壁押し）',
-  'single-leg-stand':'片脚立ち','chair-squat':'椅子スクワット','towel-gather':'タオルギャザー'}};
+  'single-leg-stand':'片脚立ち','chair-squat':'椅子スクワット','towel-gather':'タオルギャザー','clamshell':'横向きでひざ開き（クラムシェル）','open-book':'横向きで胸を開く（オープンブック）'}};
 const remOK=()=>{try{return !isDemo()&&Store.mode==='cloud'&&!!CL.sb&&!!CL.clinic&&REMOVE.clinics.includes(CL.clinic.code)&&!!(st.patient&&st.patient.id)}catch(e){return false}};
 function remBtn(kind){return remOK()?'<div class="rembox"><button class="btn pri" data-act="'+(kind==='gait'?'remGait':'remPosture')+'">Re:MOVEで運動を渡す</button><small>チェックした運動を、患者さんのスマホ用の運動メニュー（Re:MOVE）に提案として送ります</small></div>':''}
 // 選んだ運動を Re:MOVE の運動に置きかえ、理由（どの所見から出たか）をつける
@@ -712,8 +712,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.12.03';
+const APP_VERSION='2026.12.04';
 const CHANGELOG=[
+ {v:'2026.12.04',d:'12月4日',only:'hosaka',items:['「Re:MOVEで運動を渡す」で、クラムシェルとオープンブック（胸のひねりストレッチ）もRe:MOVEの同じ運動として渡せるようになりました']},
  {v:'2026.12.03',d:'12月3日',items:['骨盤の前傾・後傾の角度を測れるようにしました。側面の写真で、腰骨の前と後ろの出っ張りをタップします（撮影画面の「骨盤の前傾・後傾」）','結果の画面とレポートに「骨盤のようす」（前傾・後傾、左右の高さ、前後の位置、ねじれ）を出します。前の記録もそのまま開けて、あとから測ることもできます']},
  {v:'2026.11.30',d:'11月30日',items:['回旋（体のねじれ）の判定を厳しくしました。これまでほぼ全員が90点台でしたが、ねじれがある人は点数が下がり「注意」が出やすくなります','前に保存した記録も、開くと新しい基準で計算し直します（一覧の点数は保存したときのままです）']},
  {v:'2026.11.29b',d:'11月29日（2）',items:['保存するときに、年代・性別が空欄なら入力できるようにしました（同年代との比べに使います）','保存するときに「先生の判定」をワンタップでつけられるようにしました（院の基準づくりに使います）']},
@@ -726,7 +727,7 @@ const CHANGELOG=[
 const PRIOR_USE=(()=>{try{return !!(localStorage.getItem('shisei-seen-ver')||localStorage.getItem('shisei-last-code')||localStorage.getItem('shisei-auth')||localStorage.getItem('shisei-theme')!==null)}catch(e){return false}})();
 function showUpdateNotice(){try{if(st.view==='lock')return;let seen=localStorage.getItem('shisei-seen-ver');
   if(!seen){if(!PRIOR_USE){localStorage.setItem('shisei-seen-ver',APP_VERSION);return}seen='2026.11.24'}
-  const news=CHANGELOG.filter(c=>c.v>seen).slice(0,4);if(!news.length){if(seen!==APP_VERSION)localStorage.setItem('shisei-seen-ver',APP_VERSION);return}
+  const news=CHANGELOG.filter(c=>c.v>seen&&(!c.only||(CL.clinic&&CL.clinic.code===c.only))).slice(0,4);if(!news.length){if(seen!==APP_VERSION)localStorage.setItem('shisei-seen-ver',APP_VERSION);return}
   const m=$('#modal');if(m&&!m.hidden){setTimeout(showUpdateNotice,3000);return}
   openModal('<h2>アップデートのお知らせ</h2>'+news.map(c=>'<h3 style="margin:14px 0 4px;font-size:15px">'+esc(c.d)+'</h3><ul style="margin:0;padding-left:1.3em">'+c.items.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>').join('')+
    (isDemo()?'':'<p class="note" style="margin-top:14px">患者さんの記録はそのまま引き継がれています。</p>')+'<div class="macts"><button class="btn pri" data-act="updSeen">OK</button></div>')}catch(e){}}

@@ -9,7 +9,7 @@ export const CLINIC_LOGIN_EMAIL = 'hosaka@shisei.hosaka-seikotsuin.com';
 export const APP_NAME = 'Re:MOVE';
 export const APP_BY = 'Structural Body Care'; // 院の英語表記
 export const APP_TAGLINE = 'もう一度、思いどおり動ける身体へ。';
-export const APP_VERSION = 'v1.2';
+export const APP_VERSION = 'v1.3';
 
 // 院ごとの連絡先（患者さんの画面に出す）
 export const CLINIC_LINKS: Record<string, { line?: string }> = {

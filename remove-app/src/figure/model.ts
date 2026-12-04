@@ -19,6 +19,9 @@ export type Pose = {
   tl1: number; tl2: number; // ももの見かけの長さ
   belly: number; // おなかのふくらみ（0〜1）
   pr: number; // 道具をつぶす量（0〜1）
+  ua1: number; ua2: number; // 上腕の見かけの長さ（奥行き方向へ向くときに縮める）
+  fa1: number; fa2: number; // 前腕の見かけの長さ
+  lx: number; ly: number; // 位置合わせのあとに足す移動量（台に上る・横に歩くなど）
 };
 
 export const BASE: Pose = {
@@ -26,6 +29,7 @@ export const BASE: Pose = {
   s1: 4, e1: 8, w1: 0, s2: 4, e2: 8, w2: 0,
   h1: 0, k1: 0, a1: 0, f1: 0, h2: 0, k2: 0, a2: 0, f2: 0,
   sl1: 1, sl2: 1, tl1: 1, tl2: 1, belly: 0, pr: 0,
+  ua1: 1, ua2: 1, fa1: 1, fa2: 1, lx: 0, ly: 0,
 };
 
 export const L = {
@@ -87,11 +91,11 @@ export function solve(p: Pose, view: View): Skeleton {
     tTH1 = tT + 180 + p.h1; tSH1 = tTH1 - p.k1;
     tTH2 = tT + 180 - p.h2; tSH2 = tTH2 + p.k2;
   }
-  const elbow1 = add(sh1, dir(tUA1, L.upperArm));
-  const wrist1 = add(elbow1, dir(tFA1, L.foreArm));
+  const elbow1 = add(sh1, dir(tUA1, L.upperArm * p.ua1));
+  const wrist1 = add(elbow1, dir(tFA1, L.foreArm * p.fa1));
   const handEnd1 = add(wrist1, dir(tFA1 - (view === 'side' ? p.w1 : -p.w1), L.hand));
-  const elbow2 = add(sh2, dir(tUA2, L.upperArm));
-  const wrist2 = add(elbow2, dir(tFA2, L.foreArm));
+  const elbow2 = add(sh2, dir(tUA2, L.upperArm * p.ua2));
+  const wrist2 = add(elbow2, dir(tFA2, L.foreArm * p.fa2));
   const handEnd2 = add(wrist2, dir(tFA2 - (view === 'side' ? p.w2 : p.w2), L.hand));
 
   const knee1 = add(hip1, dir(tTH1, L.thigh * p.tl1));
@@ -161,7 +165,8 @@ export function translate(k: Skeleton, dx: number, dy: number): Skeleton {
 export type FocusKey =
   | 'neck' | 'neckSide' | 'upperBack' | 'lowBack' | 'abdomen' | 'chest' | 'side' | 'glute' | 'hipFront1' | 'hipSide'
   | 'quad1' | 'hamstring1' | 'innerThigh' | 'calf1' | 'shinFront1' | 'shoulder1' | 'shoulderBlade' | 'forearm1'
-  | 'ankle1' | 'sole1' | 'knee1' | 'quad2' | 'hamstring2' | 'calf2' | 'hipFront2' | 'glute2' | 'wholeBack' | 'trap1' | 'trap2' | 'upperArm1';
+  | 'ankle1' | 'sole1' | 'knee1' | 'quad2' | 'hamstring2' | 'calf2' | 'hipFront2' | 'glute2' | 'wholeBack' | 'trap1' | 'trap2' | 'upperArm1'
+  | 'biceps1' | 'pelvicFloor' | 'shoulderBack1' | 'shin2';
 
 /** 「ここが伸びる・効く」を示す位置 */
 export function focusPoint(k: Skeleton, f: FocusKey): { p: Pt; r: number } {
@@ -198,6 +203,10 @@ export function focusPoint(k: Skeleton, f: FocusKey): { p: Pt; r: number } {
     case 'trap1': return { p: mid(k.sh1, k.neckTop, 0.45), r: 9 };
     case 'trap2': return { p: mid(k.sh2, k.neckTop, 0.45), r: 9 };
     case 'upperArm1': return { p: mid(k.sh1, k.elbow1), r: 9 };
+    case 'biceps1': return { p: add(mid(k.sh1, k.elbow1, 0.55), dir(a.tUA1 - 90, 3)), r: 9 };
+    case 'pelvicFloor': return { p: add(k.pelvis, dir(a.tT + 180, 9)), r: 9 };
+    case 'shoulderBack1': return { p: add(k.sh1, dir(a.tU - 90, side ? 5 : 0)), r: 10 };
+    case 'shin2': return { p: add(mid(k.knee2, k.ankle2, 0.55), dir(a.tSH2 - 90, 3)), r: 9 };
   }
 }
 
@@ -209,7 +218,7 @@ export type Prop =
   | { type: 'mat' }
   | { type: 'step'; x: number; w: number; h: number }
   | { type: 'table'; x: number; w: number; h: number }
-  | { type: 'ball'; at: 'knees' | 'wrist1' | 'ankles'; r?: number }
+  | { type: 'ball'; at: 'knees' | 'wrist1' | 'ankles' | 'sole1'; r?: number }
   | { type: 'towelRoll'; at: 'upperBack' | 'knee1' | 'lowBack' }
   | { type: 'towel'; from: 'wrist1' | 'wrist2'; to: 'ball1' | 'ball2' | 'wrist2' | 'heel1' }
   | { type: 'towelFlat'; at: 'ball1' };
@@ -225,6 +234,7 @@ export type Anim = {
   focus?: FocusKey[];
   mirror?: boolean; // 左右を反転（左向き）
   circular?: (keyof Pose)[]; // 角度を近い向きで補間する（ぐるっと回す動き）
+  noFloor?: boolean; // 床を描かない（上から見た図など）
 };
 
 export const FLOOR = 0;
@@ -283,7 +293,7 @@ export function placed(anim: Anim, pose: Pose, firstOffsetY?: number): Skeleton 
     const maxY = Math.max(...contactPoints(sk).map((q) => q.p.y + q.r));
     dy = FLOOR - maxY - (anim.lift ?? 0);
   }
-  return translate(sk, dx, dy);
+  return translate(sk, dx + pose.lx, dy + pose.ly);
 }
 
 export function firstOffset(anim: Anim): number {
