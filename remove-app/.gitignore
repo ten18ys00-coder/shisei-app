@@ -4,3 +4,4 @@ dist-web
 dist-demo
 *.log
 .DS_Store
+docs
