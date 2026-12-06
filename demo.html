@@ -672,7 +672,16 @@ const THEMES={orange:{label:'オレンジ',
   light:{bg:'#F7FAF0',card:'#FFFFFC',soft:'#EEF5E1',ink:'#1E2616',mut:'#5B6650',line:'#DCE8C6',g:'#4D7C0F',g2:'#3F6212',gd:'#6B8E23',band:'#8DC63F',onG:'#fff'},
   dark:{bg:'#11160B',card:'#192110',soft:'#222C17',ink:'#EAF2DD',mut:'#A8B59A',line:'#2F3B22',g:'#A6D86A',g2:'#8CC152',gd:'#C5E39A',band:'#24360D',onG:'#11160B'},
   report:{paper:'#F7FAF0',card:'#FFFFFC',g:'#4D7C0F',g2:'#65A30D',gold:'#8DC63F',gl:'#E4F5C8',line:'#DCE8C6'},head:'#1B2A0A',tag:'#2E4A0E',
-  extra:'header.top .hback{color:#1B2A0A;border-color:rgba(27,42,10,.35);background:rgba(255,255,255,.3)}header.top .chip{border-color:rgba(27,42,10,.35)}'}};
+  extra:'header.top .hback{color:#1B2A0A;border-color:rgba(27,42,10,.35);background:rgba(255,255,255,.3)}header.top .chip{border-color:rgba(27,42,10,.35)}'},
+ blue:{label:'青と白',
+  light:{bg:'#F4F7FC',card:'#FFFFFF',soft:'#E8EFFA',ink:'#0F1B2D',mut:'#566275',line:'#D7E2F2',g:'#1D4ED8',g2:'#1E40AF',gd:'#2563EB',band:'#1E4FBF',onG:'#fff'},
+  dark:{bg:'#0B1220',card:'#111A2B',soft:'#18243A',ink:'#E6EEFB',mut:'#9AA9C2',line:'#25324A',g:'#7FA8FF',g2:'#5B8DEF',gd:'#A9C4FF',band:'#10244F',onG:'#0B1220'},
+  report:{paper:'#F4F7FC',card:'#FFFFFF',g:'#1D4ED8',g2:'#2563EB',gold:'#3B82F6',gl:'#DBE7FF',line:'#D7E2F2'},head:'#fff',tag:'#DCE8FF'},
+ gold:{label:'金',
+  light:{bg:'#FBF8EF',card:'#FFFEFA',soft:'#F5EDD6',ink:'#241C0B',mut:'#6B5F45',line:'#EADFC0',g:'#8A6A12',g2:'#735810',gd:'#B08D2A',band:'#C9A43A',onG:'#fff'},
+  dark:{bg:'#14110A',card:'#1D1810',soft:'#2A2316',ink:'#F4ECD8',mut:'#BDB091',line:'#3A3020',g:'#E3C26A',g2:'#D4AF4F',gd:'#F0D48A',band:'#3A2D0C',onG:'#14110A'},
+  report:{paper:'#FBF8EF',card:'#FFFEFA',g:'#8A6A12',g2:'#B08D2A',gold:'#C9A43A',gl:'#F6EBC8',line:'#EADFC0'},head:'#2A1F05',tag:'#4A3A10',
+  extra:'header.top .hback{color:#2A1F05;border-color:rgba(42,31,5,.35);background:rgba(255,255,255,.3)}header.top .chip{border-color:rgba(42,31,5,.35)}'}};
 let THEME=null;
 function applyTheme(name,keep){THEME=THEMES[name]||null;let el=document.getElementById('themeStyle');if(!el){el=document.createElement('style');el.id='themeStyle';document.head.appendChild(el)}
  const v=o=>Object.keys(o).map(k=>'--'+k+':'+o[k]).join(';');
