@@ -128,8 +128,25 @@ function techCard(c,A){let C;try{C=careFrom(A)}catch(e){return ''}const finds=A.
   (weak.length?li('運動療法・セルフケアで定着',esc(weak.map(nm).join('、'))+'。卒業できる方には自宅のセルフケアを中心に'):'')+
   '</ol><p class="note">痛みのある場所を直接ではなく、原因になっている場所から全身を整える順番の目安です：①関節の動き（整復）→ ②硬い筋肉をゆるめる（'+US+'・軟部組織）→ ③弱い筋肉を働かせる（'+EM+'・運動療法）→ ④姿勢を再撮影して変化を確認。最終的な判断は、問診・視診・触診とエコーでの確認を優先してください。</p></details>'}
 
+/* ===== 3b. 筋力検査の結果 → 施術の候補（先生向け） ===== */
+// MMTのキー → EMS（JOYとれ）で働かせやすい筋か
+const EMS_MMT=['trF','trE','trR','hF','hE','hA','hAd','kE','kF','aP'];
+function motionTech(mc,C){if(!['mmt','cs30','heel'].includes(mc.test))return '';let MSx;try{MSx=MOTION.MS}catch(e){return ''}
+ const weak=C.rows.filter(x=>x.st&&x.st!=='ok'&&MSx[x.key]&&MSx[x.key].mmt&&x.key!=='mmt_grip');
+ const nm=x=>(x.side?jp(x.side)+'・':'')+MSx[x.key].l.replace(/^.*（|）$/g,'');
+ const extra=[];C.rows.forEach(x=>{if(x.st&&x.st!=='ok'){if(x.key==='cs30Reps')extra.push('大腿四頭筋','大殿筋');if(x.key==='heelReps')extra.push((x.side?jp(x.side)+'・':'')+'下腿三頭筋')}});
+ if(!weak.length&&!extra.length)return '';const H=isHosaka(),EM=H?'JOYとれ・EMS':'EMS';
+ const ems=weak.filter(x=>EMS_MMT.includes(x.key.replace('mmt_',''))).map(nm).concat(extra.filter(m=>/大腿四頭筋|大殿筋|下腿三頭筋/.test(m)));
+ const all=[...new Set(weak.map(nm).concat(extra))];
+ const li=(t,d)=>'<li><b>'+t+'</b><span>'+esc(d)+'</span></li>';
+ return '<details class="card xtech"><summary><b>施術の候補（先生向け）</b><span class="mut">レポートには出ません・タップで開く</span></summary><ol class="xtl">'+
+  (ems.length?li('働かせる筋肉（'+EM+'）',[...new Set(ems)].join('、')):'')+
+  li('運動療法・セルフケアで定着',all.join('、')+'。自分でできる方は、結果の画面の「おすすめのセルフケア」を中心に')+
+  li('筋力が出にくい原因も確認',"痛み・関節の動きの悪さ（可動域チェック）・姿勢のくずれがあると、筋が働きにくくなります。整復や軟部組織へのアプローチで動きを出してから、もう一度測ると変化が分かります")+
+  '</ol><p class="note">最終的な判断は、問診・視診・触診とエコーでの確認を優先してください。</p></details>'}
 /* ===== 4. 本体へ登録 ===== */
 XV.postureExtra=(c,A)=>{let h='';try{h+=comCard(c)}catch(e){console.error(e)}try{h+=productCard(postureTags(c,A))}catch(e){console.error(e)}try{h+=techCard(c,A)}catch(e){console.error(e)}return h};
+XV.motionTech=(mc,C)=>{try{return motionTech(mc,C)}catch(e){console.error(e);return ''}};
 XV.motionProducts=rows=>{try{return productCard(motionTags(rows))}catch(e){return ''}};
 XV.motionProductText=rows=>{try{return productText(motionTags(rows))}catch(e){return ''}};
 if(typeof lineText==='function'&&!lineText.__x){const _lt=lineText;lineText=function(){const t=_lt();let add='';try{const c=st.cur,A=analyze(c),o=postureCOM(c);if(o&&o.lr)add+='重心（推定）：'+(o.lr.cm<=1?'両足のほぼ真ん中':'両足の真ん中から'+jp(o.lr.side)+'へ'+o.lr.cm+'cm')+'\n';add+=productText(postureTags(c,A))}catch(e){}if(!add)return t;const i=t.lastIndexOf('\n\n');return i>0?t.slice(0,i)+'\n'+add+t.slice(i):t+'\n'+add};lineText.__x=1}
