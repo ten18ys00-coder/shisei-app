@@ -719,8 +719,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.12.06e';
+const APP_VERSION='2026.12.06f';
 const CHANGELOG=[
+ {v:'2026.12.06f',d:'12月6日（6）',items:['可動域チェックに、肘の屈曲・伸展、股関節の内転、首の回旋（目安）を追加しました','「座って正面から」の撮影を追加し、股関節の内旋・外旋と首の回旋を測れるようにしました','肩の内旋・外旋と体の回旋は、先生が角度計で測った値を結果画面で入れられるようにしました（表・判定・レポートに入ります）','撮っていない動きの項目は、0°として表に出さないようにしました']},
  {v:'2026.12.06d',d:'12月6日（4）',items:['動作分析を追加しました。患者さんの画面の「動作を分析する」から、関節の可動域（肩・首・体幹・股関節・膝・足首）、重心の位置、スクワット・片脚スクワット・着地・5回立ち座り・片脚立ちを動画で測れます','姿勢分析の結果に「重心の位置（推定）」と「おすすめの商品」を出すようにしました。商品は結果画面の「商品の登録・変更」から院ごとに登録できます','姿勢分析の結果に、先生向けの「施術の候補」（整復する関節・ゆるめる筋肉・働かせる筋肉）を出すようにしました。レポートには出ません']},
  {v:'2026.12.06c',d:'12月6日（3）',items:['歩行分析の精度を上げました。動画を最大60コマ/秒で読み、1歩ごとの値から外れた歩を除いてまとめます','各項目に「信頼度（高・中・低）」を出します。低い項目は判定とスコアに入れず「参考値」にします','前回との比較は、誤差の範囲より大きく変わったときだけ「改善・悪化」と出します']},
  {v:'2026.12.04c',d:'12月4日（3）',items:['使い方ガイドと利用規約を、ホームと結果の画面のいちばん下から開けるようにしました']},
@@ -2409,11 +2410,12 @@ function mFixLR(cl){if(cl._fx)return;cl._fx=1;const P=cl.P,g=(fr,k)=>fr?fr[MI[k]
   const ds=dxOf(fr,'sh');if(ds!=null&&Math.sign(ds)===-sS&&Math.abs(ds)>0.006)swap(fr,['sh','el','wr','eye','ear']);
   // 脚：膝と足首の並び順（腰と同じ向きか）
   const dk=dxOf(fr,'kn'),da=dxOf(fr,'an'),w=(hw||0.05);let v=0;if(dk!=null)v+=dk;if(da!=null)v+=da*0.7;
-  let leg=null;if(Math.abs(v)>0.35*w)leg=Math.sign(v)===-sH;
-  else if(prev){// 脚がくっついている時は、前のコマに近い方を選ぶ
-   let keep=0,sw=0,n=0;for(const k of LEG){const [l,r]=PR[k],L=g(fr,l),R=g(fr,r),pL=prev[k][0],pR=prev[k][1];if(!L||!R||!pL||!pR)continue;n++;
+  // まず「前のコマからのつながり」で判断（AIの取り違えは一瞬で左右が飛ぶので分かる。脚を交差させる動きは少しずつなので入れかえない）
+  let leg=null;if(prev){let keep=0,sw=0,n=0;for(const k of LEG){const [l,r]=PR[k],L=g(fr,l),R=g(fr,r),pL=prev[k][0],pR=prev[k][1];if(!L||!R||!pL||!pR)continue;n++;
     keep+=Math.hypot(L[0]-pL[0],L[1]-pL[1])+Math.hypot(R[0]-pR[0],R[1]-pR[1]);sw+=Math.hypot(R[0]-pL[0],R[1]-pL[1])+Math.hypot(L[0]-pR[0],L[1]-pR[1])}
-   leg=n?sw<keep*0.8:false}
+   if(n>=2){if(sw<keep*0.6)leg=true;else if(keep<sw*0.6)leg=false}}
+  // つながりで決まらない時（最初のコマ・脚がくっついている時）は、膝と足首の並び順で
+  if(leg==null)leg=Math.abs(v)>0.35*w?Math.sign(v)===-sH:false;
   if(leg)swap(fr,LEG);
   const pv={};for(const k of LEG){const [l,r]=PR[k];pv[k]=[g(fr,l)||(prev&&prev[k][0]),g(fr,r)||(prev&&prev[k][1])]}prev=pv}}
 function mOrient(cl){mFixLR(cl);let nose=0,n=0;const dx=[];
@@ -2476,15 +2478,17 @@ function loadR(p,c){const fR=footC(p.R),fL=footC(p.L);if(!c||!fR||!fL)return nul
 function cmPer(L){const h=+(st.patient&&st.patient.height)||160;return L?h*0.49/L:null}
 
 /* ===== 4. 検査の種類 ===== */
-const SEQ_F=['気をつけで3秒立つ（重心を測ります）','両腕を横から真上まで上げる（バンザイ）','首を右へ倒す → 左へ倒す（肩は上げない）','体を右へ倒す → 左へ倒す（手は太ももの横をすべらせる）','右脚を横へ上げる → 左脚を横へ上げる（体は傾けない）'];
-const seqS=sd=>['気をつけで3秒立つ（重心を測ります）',jp(sd)+'腕を前から真上まで上げる → 後ろへ引く','下を向く → 上を向く','体を前にかがむ（膝は伸ばす）→ 後ろに反る',jp(sd)+'ももを上げる（膝は曲げる）→ '+jp(sd)+'脚を後ろへ伸ばす',jp(sd)+'のかかとをお尻へ近づける（手で足首を持ってもOK）',jp(sd)+'足を一歩前に出して膝を前へ（かかとは浮かさない）','つま先立ち'];
+const SEQ_F=['気をつけで3秒立つ（重心を測ります）','両腕を横から真上まで上げる（バンザイ）','首を右へ倒す → 左へ倒す（肩は上げない）','体を右へ倒す → 左へ倒す（手は太ももの横をすべらせる）','右脚を横へ上げる → 左脚を横へ上げる（体は傾けない）','右脚を左脚の前へ交差させるように内側へ → 左脚も同じように（体は傾けない）'];
+const SEQ_SEAT=['椅子に深く座り、膝を90°に曲げて3秒止まる（足が床から少し浮く高さだと測りやすい）','顔を右へ向ける → 左へ向ける（肩は動かさない）','右の足先を外へ開く → 内へ入れる（ももは動かさない）','左の足先を外へ開く → 内へ入れる'];
+const seqS=sd=>['気をつけで3秒立つ（重心を測ります）',jp(sd)+'腕を前から真上まで上げる → 後ろへ引く',jp(sd)+'肘を曲げる → まっすぐ伸ばす（腕は体の横、手のひらは前）','下を向く → 上を向く','体を前にかがむ（膝は伸ばす）→ 後ろに反る',jp(sd)+'ももを上げる（膝は曲げる）→ '+jp(sd)+'脚を後ろへ伸ばす',jp(sd)+'のかかとをお尻へ近づける（手で足首を持ってもOK）',jp(sd)+'足を一歩前に出して膝を前へ（かかとは浮かさない）','つま先立ち'];
 const MT={
- rom:{name:'可動域チェック',grp:'rom',sub:'正面・右横・左横から撮って、関節の動く範囲と重心を測る',lim:60,fps:8,need:1,
-  clips:[{k:'front',label:'正面から',view:'front'},{k:'sideR',label:'右横から',view:'side',sd:'R'},{k:'sideL',label:'左横から',view:'side',sd:'L'}],
+ rom:{name:'可動域チェック',grp:'rom',sub:'正面・右横・左横・座って正面から撮って、関節の動く範囲と重心を測る',lim:60,fps:8,need:1,
+  clips:[{k:'front',label:'正面から',view:'front'},{k:'sideR',label:'右横から',view:'side',sd:'R'},{k:'sideL',label:'左横から',view:'side',sd:'L'},{k:'seat',label:'座って正面から',view:'seat'}],
   tips:{front:['スマホを縦にして、胸の高さで2.5〜3m前に置く（両手を上げても指先まで入るように）','録画を始めたら、下の順に動かします。いちばん大きく動いたところで1秒止めてください'],
    sideR:['スマホを縦にして、体の右側の真横2.5〜3mに置く（腕を上げても、前にかがんでも入るように）','録画を始めたら、下の順に動かします。いちばん大きく動いたところで1秒止めてください'],
-   sideL:['スマホを縦にして、体の左側の真横2.5〜3mに置く（腕を上げても、前にかがんでも入るように）','録画を始めたら、下の順に動かします。いちばん大きく動いたところで1秒止めてください']},
-  seq:{front:SEQ_F,sideR:seqS('R'),sideL:seqS('L')}},
+   sideL:['スマホを縦にして、体の左側の真横2.5〜3mに置く（腕を上げても、前にかがんでも入るように）','録画を始めたら、下の順に動かします。いちばん大きく動いたところで1秒止めてください'],
+   seat:['背もたれのない椅子（または施術台の端）に座る。スマホを縦にして、ひざの高さで2m前に置く（頭から足先まで入るように）','録画を始めたら、下の順に動かします。いちばん大きく動いたところで1秒止めてください']},
+  seq:{front:SEQ_F,sideR:seqS('R'),sideL:seqS('L'),seat:SEQ_SEAT}},
  squat:{name:'スクワット',grp:'sport',sub:'両脚でしゃがんで立つ（3〜5回）',lim:25,fps:15,
   clips:[{k:'front',label:'正面から',view:'front',req:1},{k:'side',label:'横から',view:'side'}],
   tips:{front:['スマホを縦にして、腰の高さで2.5〜3m前に置く（頭から足先まで入るように）','足を腰幅に開き、つま先は少し外向き。腕は胸の前で組む','録画を始めたら、ゆっくり3〜5回しゃがんで立つ（できるところまで）'],
@@ -2521,6 +2525,15 @@ const MS={
  hipFlex:{l:'股関節の屈曲（ももを上げる）',u:'°',ref:125,good:95,bad:75,hi:1,rom:1,ex:['hamS','kneeup']},
  hipExt:{l:'股関節の伸展（脚を後ろへ）',u:'°',ref:15,good:15,bad:8,hi:1,rom:1,ex:['psoasS','bridge']},
  hipAbd:{l:'股関節の外転（脚を横へ）',u:'°',ref:45,good:35,bad:25,hi:1,rom:1,ex:['addS','clam']},
+ hipAdd:{l:'股関節の内転（脚を内側へ）',u:'°',ref:20,good:15,bad:10,hi:1,rom:1,ex:['itbS','sideS']},
+ hipIR:{l:'股関節の内旋（座って足先を外へ）',u:'°',ref:45,good:35,bad:25,hi:1,rom:1,ex:['glutS','hipRot']},
+ hipER:{l:'股関節の外旋（座って足先を内へ）',u:'°',ref:45,good:35,bad:25,hi:1,rom:1,ex:['addS','hipRot']},
+ elbowFlex:{l:'肘の屈曲（曲げる）',u:'°',ref:145,good:135,bad:120,hi:1,rom:1,ex:['elbS']},
+ elbowExt:{l:'肘の伸展（伸ばす）',u:'°',ref:5,good:-5,bad:-15,hi:1,rom:1,ex:['elbS']},
+ neckRot:{l:'首の回旋（横を向く）',u:'°',ref:60,good:55,bad:40,hi:1,rom:1,ex:['neckRot']},
+ shER:{l:'肩の外旋（角度計）',u:'°',ref:60,good:55,bad:40,hi:1,rom:1,man:1,ex:['shRot','pecS']},
+ shIR:{l:'肩の内旋（角度計）',u:'°',ref:80,good:70,bad:50,hi:1,rom:1,man:1,ex:['shRot']},
+ trunkRot:{l:'体の回旋（角度計）',u:'°',ref:40,good:35,bad:25,hi:1,rom:1,man:1,ex:['openbook']},
  kneeFlex:{l:'膝の屈曲（かかとをお尻へ）',u:'°',ref:130,good:115,bad:95,hi:1,rom:1,ex:['quadS']},
  ankDF:{l:'足首の背屈（すねを前へ倒す）',u:'°',ref:20,good:20,bad:10,hi:1,rom:1,ex:['calfS']},
  ankPF:{l:'足首の底屈（つま先立ち）',u:'°',ref:45,good:35,bad:25,hi:1,rom:1,ex:['calfR']},
@@ -2546,6 +2559,15 @@ const MXT={
  shFlex:'腕を前から上げられる範囲です。背中（胸椎）の丸まりや、肩甲骨の動きの悪さで小さくなります。',
  shExt:'腕を後ろへ引ける範囲です。胸の前・肩の前の筋肉の硬さで小さくなります。',
  neckLat:'首を横に倒せる範囲です。首の横の筋肉の硬さで小さくなります。',
+ neckRot:'横を向ける範囲です（カメラ1台で測った目安）。首の横・後ろの筋肉の硬さや、首の関節の動きの悪さで小さくなります。',
+ elbowFlex:'肘を曲げられる範囲です。腕の後ろの筋肉の硬さや、以前のけが（骨折・脱臼）の影響で小さくなります。',
+ elbowExt:'肘をまっすぐ伸ばせるかです。マイナスは伸びきらない角度、プラスは反りすぎ（過伸展）です。',
+ hipAdd:'脚を内側へ動かせる範囲です。お尻の横〜太ももの外側の筋肉の硬さで小さくなります。',
+ hipIR:'股関節を内側へねじる範囲です（座って足先を外へ開く）。お尻の奥の筋肉の硬さで小さくなり、腰や膝の負担につながりやすいポイントです。',
+ hipER:'股関節を外側へねじる範囲です（座って足先を内へ入れる）。内ももや股関節の前の硬さで小さくなります。',
+ shER:'肩を外へねじる範囲です（先生が角度計で測った値）。胸の前・肩の前の硬さで小さくなります。',
+ shIR:'肩を内へねじる範囲です（先生が角度計で測った値）。肩の後ろの硬さで小さくなり、投球や結帯動作に関わります。',
+ trunkRot:'体をひねる範囲です（先生が角度計で測った値）。胸椎の硬さで小さくなりやすいポイントです。',
  neckFlex:'下を向ける範囲です。首の後ろの筋肉の硬さで小さくなります。',
  neckExt:'上を向ける範囲です。首の前の筋肉の硬さや、背中の丸まりで小さくなります。',
  trunkLat:'体を横に倒せる範囲です。わき腹・腰の横の筋肉の硬さで小さくなります。',
@@ -2616,6 +2638,7 @@ function aRomFront(cl,test){mPrep(cl,'front');const r=newRes(),P=cl._pts;if(!mSc
  add('neckLat','R',peak(nk),'首を右へ倒す',head());add('neckLat','L',peak(nk.map(v=>v==null?null:-v)),'首を左へ倒す',head());
  add('trunkLat','R',peak(tR),'体を右へ倒す',TR());add('trunkLat','L',peak(tR.map(v=>v==null?null:-v)),'体を左へ倒す',TR());
  add('hipAbd','R',peak(aR),'右脚を横へ',KN('R'));add('hipAbd','L',peak(aL),'左脚を横へ',KN('L'));
+ add('hipAdd','R',peak(aR.map(v=>v==null?null:-v)),'右脚を内側へ',KN('R'));add('hipAdd','L',peak(aL.map(v=>v==null?null:-v)),'左脚を内側へ',KN('L'));
  // 重心（気をつけの場面）
  const q=quietFront(cl,{eR,eL,tl,aR,aL});
  if(q){const sh=[];for(let i=q[0];i<=q[1];i++){const p=P[i],c=mCOM(p),l=loadR(p,c);if(l!=null)sh.push(l)}const pr=gMed(sh);
@@ -2626,7 +2649,7 @@ function aRomFront(cl,test){mPrep(cl,'front');const r=newRes(),P=cl._pts;if(!mSc
 
 /* ===== 7. 可動域：横から ===== */
 function aRomSide(cl,test,want){mPrep(cl,'side');const r=newRes(),P=cl._pts,n=P.length;if(!mScale(cl))return fail(r,'体がうまく写っていません。頭から足先まで入るように、真横から撮ってください');
- const N=cl.near||want||'R';if(want&&cl.near&&cl.near!==want)r.warn.push(jp(want)+'横からの動画ですが、'+jp(cl.near)+'側がカメラに近いようです。'+jp(cl.near)+'側として測りました');
+ const N=cl.near||want||'R';const upright=i=>tF[i]!=null&&Math.abs(tF[i])<20;if(want&&cl.near&&cl.near!==want)r.warn.push(jp(want)+'横からの動画ですが、'+jp(cl.near)+'側がカメラに近いようです。'+jp(cl.near)+'側として測りました');
  const S=p=>p[p.near||N];
  // 体の向き（つま先の向き）
  const dir=Math.sign(gMed(P.map(p=>{const s=S(p);return s.ft&&s.he?s.ft.x-s.he.x:null}))||gMed(P.map(p=>{const s=S(p);return p.nose&&s.ear?p.nose.x-s.ear.x:null}))||1);
@@ -2641,11 +2664,15 @@ function aRomSide(cl,test,want){mPrep(cl,'side');const r=newRes(),P=cl._pts,n=P.
  const qs=mSegs(Array.from({length:n},(_,i)=>qok(i)?1:null),v=>v,Math.max(3,Math.round(fpsOf(cl)*0.8)),1),q=qs.length?qs[0]:null;
  const base=a=>{if(!q)return null;return gMed(a.slice(q[0],q[1]+1))};
  const hd0=base(hd),an0=base(ank);
- const upright=i=>tF[i]!=null&&Math.abs(tF[i])<20;
  const add=(key,sd,pk,cap,mark)=>{if(!pk||pk.i<0)return;r.rows.push(row(test,key,sd,pk.v));r.kf.push({i:pk.i,near:P[pk.i].near||N,cap:cap+' '+f0(pk.v)+'°',key,side:sd,marks:[Object.assign({st:mJudge(pk.v,mSpec(key,test)),lab:f0(pk.v)+'°'},mark)]})};
  const J=j=>['near',j];
  add('shFlex',N,peak(shA),jp(N)+'肩の屈曲',{line:[J('hip'),J('sh'),J('el'),J('wr')],at:J('el')});
  add('shExt',N,peak(shA.map(v=>v==null||v>0?null:-v)),jp(N)+'肩の伸展',{line:[J('hip'),J('sh'),J('el'),J('wr')],at:J('el')});
+ // 肘：腕を体の横に下ろしている場面だけで測る（肩を上げている時やかかとを持つ時の肘は使わない）
+ const elF=mSig(cl,p=>{const s=S(p),a=angV(vec(s.el,s.sh),vec(s.el,s.wr));return a==null?null:180-a}),hang=i=>shA[i]!=null&&Math.abs(shA[i])<35&&upright(i);
+ const elOK=i=>{if(!hang(i))return false;const s=S(P[i]);return !!(s.wr&&s.el&&s.wr.y<s.el.y)};// 曲げた時は手が肘より上にくる
+ add('elbowFlex',N,peak(elF,elOK),jp(N)+'肘の屈曲',{line:[J('sh'),J('el'),J('wr')],at:J('el')});
+ add('elbowExt',N,peak(elF.map(v=>v==null?null:-v),hang),jp(N)+'肘の伸展',{line:[J('sh'),J('el'),J('wr')],at:J('el')});
  if(hd0!=null){add('neckFlex',null,peak(hd.map(v=>v==null?null:v-hd0)),'首の前屈',{line:[J('sh'),J('ear'),['nose']],at:J('ear')});add('neckExt',null,peak(hd.map(v=>v==null?null:hd0-v)),'首の後屈',{line:[J('sh'),J('ear'),['nose']],at:J('ear')})}
  add('trunkFlex',null,peak(tF),'体の前屈',{line:[J('hip'),J('sh')],ref:'v',at:J('sh')});
  add('trunkExt',null,peak(tF.map(v=>v==null?null:-v)),'体の後屈',{line:[J('hip'),J('sh')],ref:'v',at:J('sh')});
@@ -2781,9 +2808,43 @@ function aStand(cl,test){mPrep(cl,'front');const r=newRes(),P=cl._pts,T=cl.t,L=m
  r.kf.push({i:im,cap:jp(sd)+'脚で立っているところ',key:'holdTime',side:sd,marks:[Object.assign({st:mJudge(vp,mSpec('pelDrop',test)),lab:'骨盤 '+f0(pd[im])+'°'},PL()),Object.assign({st:mJudge(vt,mSpec('trunkSide',test)),lab:'上半身 '+f0(tl[im])+'°'},TR()),{com:1,lab:'重心'}]});
  r.side=sd;r.ok=true;return r}
 
+/* ===== 7b. 可動域：座って正面から（首の回旋・股関節の内旋/外旋） ===== */
+function aRomSeat(cl,test){mPrep(cl,'front');const r=newRes(),P=cl._pts,T=cl.t;
+ const ok0=P.some(p=>p.R.kn&&p.L.kn&&p.R.an&&p.L.an);if(!ok0)return fail(r,'膝から足首がうまく写っていません。座った状態で、頭から足先まで入るように正面から撮ってください');
+ // 最初の3秒（座って止まっているところ）を基準にする
+ const t0=T[0]||0,qi=[];for(let i=0;i<P.length;i++)if(T[i]-t0<=3)qi.push(i);
+ // 股関節の内旋・外旋：すね（膝→足首）の、まっすぐ下からの傾き。足先が外へ（その脚の外側へ）＝内旋
+ const shank=sd=>mSig(cl,p=>{const K=p[sd].kn,A=p[sd].an,H=p[sd].hip,O=p[op(sd)].hip;if(!K||!A||!H||!O)return null;const lat=Math.sign(H.x-O.x)||1;return Math.atan2(lat*(A.x-K.x),A.y-K.y)*D});
+ const rot=sd=>{const a=shank(sd),b=gMed(qi.map(i=>a[i]));return b==null?a.map(()=>null):a.map(v=>v==null?null:v-b)};
+ const sR=rot('R'),sL=rot('L');
+ const add=(key,sd,pk,cap,mark,ex)=>{if(!pk||pk.i<0)return;r.rows.push(row(test,key,sd,pk.v,ex));r.kf.push({i:pk.i,cap:cap+' '+f0(pk.v)+'°',key,side:sd,marks:[Object.assign({st:mJudge(pk.v,mSpec(key,test)),lab:f0(pk.v)+'°'},mark)]})};
+ const SH=sd=>({line:[[sd,'kn'],[sd,'an']],ref:'v',at:[sd,'kn']});
+ // 反対の脚を動かしている時に、つられて少し動くのは拾わない（動かしている脚の方が大きく動いている場面だけ）
+ const mine=(a,b)=>i=>a[i]!=null&&(b[i]==null||Math.abs(a[i])>=Math.abs(b[i]));
+ add('hipIR','R',peak(sR,mine(sR,sL)),'右股関節の内旋',SH('R'));add('hipER','R',peak(sR.map(v=>v==null?null:-v),mine(sR,sL)),'右股関節の外旋',SH('R'));
+ add('hipIR','L',peak(sL,mine(sL,sR)),'左股関節の内旋',SH('L'));add('hipER','L',peak(sL.map(v=>v==null?null:-v),mine(sL,sR)),'左股関節の外旋',SH('L'));
+ // 首の回旋：鼻が両肩の真ん中から横へずれた量を、頭の大きさ（両耳の幅）で角度に直す（目安）
+ const W0=gMed(qi.map(i=>{const p=P[i];return p.R.ear&&p.L.ear?Math.abs(p.R.ear.x-p.L.ear.x):null}));
+ if(W0){const nx=mSig(cl,p=>{const m=mid(p.R.sh,p.L.sh);return p.nose&&m?p.nose.x-m.x:null}),b=gMed(qi.map(i=>nx[i]));
+  if(b!=null){const ang=nx.map(v=>v==null?null:Math.asin(clamp((v-b)/(0.76*W0),-1,1))*D),aR=ang.map(v=>toSide(cl,v,'R'));
+   const NK=()=>({line:[['mid','sh'],['nose']],at:['nose']});
+   add('neckRot','R',peak(aR),'顔を右へ向ける',NK(),{est:1});add('neckRot','L',peak(aR.map(v=>v==null?null:-v)),'顔を左へ向ける',NK(),{est:1})}}
+ if(!qi.length)r.warn.push('最初の「座って止まる」場面が見つからなかったため、基準の姿勢を決められませんでした');
+ r.ok=r.rows.length>0;if(!r.ok)r.warn.push('動きを読み取れませんでした。座った状態で全身が入るように撮り直してください');return r}
+
+/* 可動域：その動きをしていない（撮っていない）項目は、0°に近い値になるので表に出さない */
+function mDropMissing(r){if(!r||!r.ok)return r;const miss=[];
+ r.rows=r.rows.filter(x=>{const m=MS[x.key];if(!m||!m.rom||m.man)return true;const ref=m.ref||m.good;if(!ref||ref<30||x.val==null)return true;if(x.val>=0.15*ref)return true;miss.push(x);return false});
+ if(miss.length){const has=(k,sd)=>r.rows.some(x=>x.key===k&&(sd==null||x.side===sd));r.kf=r.kf.filter(f=>!f.key||!MS[f.key]||!MS[f.key].rom||has(f.key,f.side));
+  const nm=[...new Set(miss.map(x=>MS[x.key].l.replace(/（.*$/,'')+(x.side?'（'+jp(x.side)+'）':'')))];
+  r.warn.push(nm.join('・')+'は、その動きが動画に見つからなかったため表に出していません。測る場合は、その動きを入れて撮り直してください')}
+ r.ok=r.rows.length>0;if(!r.ok)r.warn.push('関節を動かしているところが見つかりませんでした');return r}
 function mAnalyze(test,k,cl){const c=MT[test].clips.find(x=>x.k===k)||{};cl._pts=null;
+ try{if(test==='rom')return mDropMissing(mAnalyze0(test,k,c,cl))}catch(e){console.error(e);return fail(newRes(),'解析中にエラーが起きました：'+msg(e))}
+ return mAnalyze0(test,k,c,cl)}
+function mAnalyze0(test,k,c,cl){
  try{switch(test){
-  case 'rom':return c.view==='front'?aRomFront(cl,test):aRomSide(cl,test,c.sd);
+  case 'rom':return c.view==='front'?aRomFront(cl,test):c.view==='seat'?aRomSeat(cl,test):aRomSide(cl,test,c.sd);
   case 'squat':return k==='front'?aSquatFront(cl,test):aSquatSide(cl,test);
   case 'ssq':return aSSQ(cl,test);
   case 'land':return aLand(cl,test,k==='front'?'front':'side');
@@ -2793,9 +2854,11 @@ function mAnalyze(test,k,cl){const c=MT[test].clips.find(x=>x.k===k)||{};cl._pts
  return fail(newRes(),'この検査は分析できません')}
 
 /* ===== 9. まとめ ===== */
-const ORDERK=['loadLR','comAP','shFlex','shExt','shAbd','neckFlex','neckExt','neckLat','trunkFlex','trunkExt','trunkLat','hipFlex','hipExt','hipAbd','kneeFlex','ankDF','ankPF','stsTime','holdTime','sway','kneeIn','pelDrop','pelTilt','trunkSide','depth','lean','heel','sym','icFlex','absorb','trunkAbs'];
+const ORDERK=['loadLR','comAP','shFlex','shExt','shAbd','shER','shIR','elbowFlex','elbowExt','neckFlex','neckExt','neckLat','neckRot','trunkFlex','trunkExt','trunkLat','trunkRot','hipFlex','hipExt','hipAbd','hipAdd','hipIR','hipER','kneeFlex','ankDF','ankPF','stsTime','holdTime','sway','kneeIn','pelDrop','pelTilt','trunkSide','depth','lean','heel','sym','icFlex','absorb','trunkAbs'];
 function mCombine(mc){const T=MT[mc.test],rows=[];
  for(const c of T.clips){const r=mc.res[c.k];if(r&&r.ok)r.rows.forEach(x=>rows.push(Object.assign({clip:c.k},x)))}
+ // 先生が角度計で測って入れた値
+ for(const id in (mc.manual||{})){const v=mc.manual[id];if(v==null||v===''||!isFinite(+v))continue;const [k,sd]=id.split('|');if(!MS[k])continue;rows.push(Object.assign({clip:'man'},row(mc.test,k,sd||null,+v,{man:1})))}
  // 左右のない値（首・体の前屈など）が左右両方の動画にあるときは平均
  const out=[],seen={};
  for(const x of rows){const id=x.key+'|'+(x.side||'');if(seen[id]){const o=seen[id];if(x.val!=null&&o.val!=null){o.val=Math.round((o.val+x.val)/2*10)/10;const s=mSpec(o.key,mc.test);o.st=mJudge(o.val,s);o.sc=mScore(o.val,s)}else if(o.val==null)Object.assign(o,x);continue}const o=Object.assign({},x);seen[id]=o;out.push(o)}
@@ -2823,17 +2886,28 @@ function mFindTxt(x,test){const s=MS[x.key]||{},v=mFmt(x,s),sd=x.side?jp(x.side)
   case 'stsTime':return '5回の立ち上がりに'+v+'かかっています'+(x.est?'（見積もり）':'');
   case 'holdTime':return sd+'脚で立っていられたのは'+v+(x.more?'以上':'')+'です';
   case 'sway':return sd+'脚で立った時の重心の揺れが大きめです（左右に約'+v+'）';
+  case 'neckRot':return '顔を'+sd+'へ向ける動きが小さめです（'+v+'・参考 60°）';
+  case 'neckLat':return '首を'+sd+'へ倒す動きが小さめです（'+v+'・参考 50°）';
+  case 'trunkLat':return '体を'+sd+'へ倒す動きが小さめです（'+v+'・参考 50°）';
+  case 'trunkRot':return '体を'+sd+'へひねる動きが小さめです（'+v+'・参考 40°）';
+  case 'elbowExt':return sd+'の肘が伸びきっていません（'+v+'）';
   default:if(s.rom)return (sd?sd+'の':'')+s.l.replace(/（.*$/,'')+'が小さめです（'+v+(s.ref?'・参考 '+s.ref+'°':'')+'）'}
  return s.l+'：'+v}
 /* 可動域の制限と重心の偏りをつなぐ一言 */
 function mLinkTxt(C){const ld=C.rows.find(x=>x.key==='loadLR'&&x.st&&x.st!=='ok');if(!ld)return '';const hv=ld.side,lt=op(hv);
- const lim=C.rows.filter(x=>MS[x.key]&&MS[x.key].rom&&x.side&&x.st&&x.st!=='ok'&&['hipFlex','hipExt','hipAbd','kneeFlex','ankDF','ankPF'].includes(x.key));
+ const lim=C.rows.filter(x=>MS[x.key]&&MS[x.key].rom&&x.side&&x.st&&x.st!=='ok'&&['hipFlex','hipExt','hipAbd','hipAdd','hipIR','hipER','kneeFlex','ankDF','ankPF'].includes(x.key));
  if(!lim.length)return '';const same=lim.filter(x=>x.side===hv),other=lim.filter(x=>x.side===lt);
  const nm=a=>a.map(x=>MS[x.key].l.replace(/（.*$/,'')).join('・');
  if(other.length)return '重心が'+jp(hv)+'に寄っています。'+jp(lt)+'の'+nm(other)+'の動きが小さいため、'+jp(lt)+'脚に体重をのせにくくなっている可能性があります。';
  if(same.length)return '重心が'+jp(hv)+'に寄っていて、'+jp(hv)+'の'+nm(same)+'の動きも小さめです。体重をかけ続けている側が硬くなっている可能性があります。';return ''}
 /* おすすめのセルフケア */
 Object.assign(EX,Object.assign({
+ glutS:['お尻のストレッチ（4の字）','股関節を内側へねじる範囲を広げる','椅子に座り、片方の足首を反対の膝にのせる。背すじを伸ばしたまま、胸をゆっくり前へ倒す。お尻の奥が伸びるところで止める。','左右30秒×2回'],
+ hipRot:['股関節のひねり運動（座って）','股関節を内・外にねじる動きを広げる','椅子に座って膝を90°に曲げ、ももは動かさずに足先をゆっくり外へ・内へ動かす。痛みのない範囲で大きく。','左右10往復×2セット'],
+ itbS:['お尻の横〜太もも外側のストレッチ','脚を内側へ動かす範囲を広げる','立って、伸ばしたい側の脚を反対の脚の後ろへ交差させ、体を反対側へゆっくり倒す。お尻の横〜太もも外側が伸びるところで止める。','左右30秒×2回'],
+ neckRot:['首のひねりストレッチ','横を向く動きを広げる','背すじを伸ばして座り、あごを軽く引いたまま顔をゆっくり横へ向ける。いちばん向いたところで10秒止める。','左右3回ずつ'],
+ elbS:['肘の曲げ伸ばし','肘の動く範囲を広げる','腕を前に伸ばし、手のひらを上に向けて反対の手で指先をゆっくり下へ引いて10秒。次に肘をしっかり曲げて、手を肩に近づけて5秒。','10回×2セット'],
+ shRot:['肩のひねり運動（タオル）','肩を内・外にねじる動きを広げる','背中でタオルの上と下を持ち、上の手で引き上げる・下の手で引き下げるを交互にゆっくり行う。','10往復×2セット'],
  landsoft:['やわらかく着地する練習','膝と股関節を曲げて衝撃を吸収する','10〜20cmの台から降りて両足で着地し、膝とお尻を曲げて2秒止まる。膝はつま先と同じ向きに。','10回×2セット'],
  chairst:['椅子からの立ち座り','太もも・お尻の筋力をつける','椅子に浅く座り、腕を胸の前で組んで、ゆっくり立って座る。膝はつま先と同じ向きに。','10回×2セット'],
  calfR:['かかと上げ（カーフレイズ）','ふくらはぎの筋力と足首の動き','壁に手を添えて立ち、かかとをゆっくり上げて2秒止め、ゆっくり下ろす。','15回×2セット']},
@@ -2845,7 +2919,7 @@ function mCare(mc,C){const w={};const add=(id,v)=>{if(EX[id])w[id]=(w[id]||0)+v}
 
 /* ===== 10. 画面 ===== */
 const MV=v=>MT[st.mc&&st.mc.test]&&MT[st.mc.test].clips.find(c=>c.k===v);
-function newMC(){return {id:uid('m'),test:null,date:new Date().toISOString(),clips:{},res:{},comment:null,care:null,saved:false,dirty:false,fromHistory:false}}
+function newMC(){return {id:uid('m'),test:null,date:new Date().toISOString(),clips:{},res:{},manual:{},comment:null,care:null,saved:false,dirty:false,fromHistory:false}}
 function mReady(mc){const T=MT[mc.test];if(!T)return false;const ok=k=>mc.res[k]&&mc.res[k].ok;const req=T.clips.filter(c=>c.req);if(req.length)return req.every(c=>ok(c.k));return T.clips.filter(c=>ok(c.k)).length>=(T.need||1)}
 function vPick(){const p=st.patient;
  return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← 戻る</button><b>'+esc(p.name)+' さん</b><span class="mut">動作分析</span></div><h1>何を調べますか？</h1><p class="lead">動画をスマホで撮ると、AIが体の目印を読み取って、角度・重心・動きのクセを出します。動画は端末の中で解析し、保存はしません（決めのコマの写真だけ暗号化して保存します）。</p>'+
@@ -2910,19 +2984,23 @@ function mTable(mc,C,pv){const rom=mc.test==='rom',pr={};if(pv&&pv.sum&&pv.sum.r
   else xs.forEach(x=>{const extra=k==='loadLR'?'<small>右 '+x.pR+'%・左 '+(100-x.pR)+'%'+(x.rise?'（立ち上がる時）':'')+'</small>':k==='comAP'?'<small>かかとから'+Math.round(x.val)+'%</small>':'';
    h+='<tr><th>'+esc(s.l)+extra+'</th>'+(rom?'<td colspan="2">'+cell(x).replace(/^<td>|<\/td>$/g,'')+'</td><td class="mut">'+(k==='comAP'?'40%前後':'-')+'</td>':cell(x)+'<td>'+(x.st?'<span class="badge b-'+x.st+'">'+({ok:'良好',wn:'注意',ng:'要改善'})[x.st]+'</span>':'')+'</td>')+'</tr>'})}
  return h+'</tbody></table>'}
+const MANK=['shER','shIR','trunkRot'];
+function mManCard(mc){const m=mc.manual||{},inp=(k,sd)=>'<input type="number" inputmode="numeric" step="1" min="-30" max="200" data-mman="'+k+'|'+sd+'" value="'+esc(m[k+'|'+sd]==null?'':String(m[k+'|'+sd]))+'" aria-label="'+esc(MS[k].l+' '+jp(sd))+'">';
+ return '<div class="card"><h2>角度計で測る項目</h2><p class="mut">肩の内旋・外旋と体のひねりは、カメラ1台では奥行きの動きになるため正確に測れません。先生が角度計で測った値を入れると、上の表と判定・レポートに入ります（空欄のままでもかまいません）。</p><table class="mtbl mman"><thead><tr><th>項目</th><th>右</th><th>左</th><th>参考</th></tr></thead><tbody>'+
+  MANK.map(k=>'<tr><th>'+esc(MS[k].l.replace('（角度計）',''))+'<small>'+(k==='shER'?'肩90°外転・肘90°で':k==='shIR'?'肩90°外転・肘90°で':'座って骨盤を固定して')+'</small></th><td>'+inp(k,'R')+'°</td><td>'+inp(k,'L')+'°</td><td class="mut">'+MS[k].ref+'°</td></tr>').join('')+'</tbody></table></div>'}
 function vMotionRes(){const mc=st.mc,T=MT[mc.test],C=mCombine(mc),pv=mPrev(mc),care=mCare(mc,C),link=mc.test==='rom'?mLinkTxt(C):'';st.mC=C;
  const kfs=[];T.clips.forEach(c=>{const r=mc.res[c.k];if(r&&r.ok)r.kf.forEach((f,j)=>kfs.push(mKFHtml(c.k,j,f)))});
  const sc=C.score;
  return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← '+(mc.fromHistory?'患者さんの画面':'撮影に戻る')+'</button><b>'+esc(st.patient.name)+' さん</b><span class="mut">'+T.name+'・'+fmtDT(mc.date)+'</span></div>'+
  '<div class="card mhead"><div><h1>'+T.name+'の結果</h1><p class="mut">'+esc(T.sub)+'</p></div>'+(sc!=null?'<div class="mscore s-'+band(sc)+'"><b>'+sc+'</b><small>点</small>'+(pv&&pv.sum&&pv.sum.score!=null?'<span>前回 '+pv.sum.score+'点</span>':'')+'</div>':'')+'</div>'+
  (C.find.length||C.lr.length||link?'<div class="card"><h2>気になったポイント</h2><ul class="mfind">'+C.find.map(x=>'<li class="'+x.st+'"><b>'+esc(mFindTxt(x,mc.test))+'</b><small>'+esc(MXT[x.key]||'')+'</small></li>').join('')+C.lr.map(x=>'<li class="'+x.st+'"><b>'+esc(MS[x.key].l.replace(/（.*$/,''))+'に左右差があります（'+jp(x.low)+'が'+x.d+'°小さい）</b></li>').join('')+(link?'<li class="info"><b>'+esc(link)+'</b></li>':'')+'</ul></div>':'<div class="card"><p>大きく気になるポイントはありませんでした。</p></div>')+
- '<div class="card"><h2>'+(mc.test==='rom'?'関節の動く範囲と重心':'測った値')+'</h2>'+mTable(mc,C,pv)+(mc.test==='rom'?'<p class="note">参考は、日本整形外科学会・日本リハビリテーション医学会の「関節可動域表示ならびに測定法」の参考可動域です。このアプリの値は、立ったまま自分で動かした範囲を動画から測ったもので、測り方が同じではありません。判定はこのアプリの目安です。</p>':'')+'</div>'+
+ '<div class="card"><h2>'+(mc.test==='rom'?'関節の動く範囲と重心':'測った値')+'</h2>'+mTable(mc,C,pv)+(mc.test==='rom'?'<p class="note">参考は、日本整形外科学会・日本リハビリテーション医学会の「関節可動域表示ならびに測定法」の参考可動域です。このアプリの値は、自分で動かした範囲を動画から測ったもので、測り方が同じではありません。判定はこのアプリの目安です。</p>':'')+'</div>'+(mc.test==='rom'?mManCard(mc):'')+
  '<div class="card"><h2>決めのコマ</h2><div class="mkfs">'+kfs.join('')+'</div><p class="note">線の色：<b class="s-ok">緑＝良好</b>・<b class="s-wn">黄＝注意</b>・<b class="s-ng">赤＝要改善</b>。数字はそのコマで測った角度です。</p></div>'+
  (care.length?'<div class="card"><h2>おすすめのセルフケア</h2><ol class="mcare">'+care.map(id=>{const e=EX[id];return '<li><b>'+esc(e[0])+'</b><small>'+esc(e[1])+'</small><p>'+esc(e[2])+'</p><span class="mut">'+esc(e[3])+'</span></li>'}).join('')+'</ol></div>':'')+
  (XV.motionProducts?XV.motionProducts(C.rows):'')+'<div class="card"><h2>先生のコメント</h2><textarea id="mcomment" rows="3" placeholder="患者さんに伝えたいこと（レポートに載ります）">'+esc(mc.comment||'')+'</textarea></div>'+mRefCard(mc.test)+
  '</div><div class="actbar">'+(st.patient.id?'<button class="btn pri big" id="mSaveBtn" data-act="mSave"'+(mc.saved&&!mc.dirty?' disabled':'')+'>'+(mc.saved?(mc.dirty?'変更を保存':'保存済み ✓'):'結果を保存')+'</button>':(isDemo()?'':'<button class="btn pri big" data-act="mTrialSave">患者さんに保存</button>'))+'<button class="btn big" data-act="mReport">レポート・印刷</button></div>'}
 const MREF=[
- ['関節の動く範囲（参考可動域）','日本整形外科学会・日本リハビリテーション医学会「関節可動域表示ならびに測定法」の参考値を並べています。このアプリは立ったまま自分で動かした範囲を1台のカメラで測るため、ゴニオメーターで測る値とは同じになりません。左右差と、前回からの変化を見るのに向いています。'],
+ ['関節の動く範囲（参考可動域）','日本整形外科学会・日本リハビリテーション医学会「関節可動域表示ならびに測定法」の参考値を並べています。このアプリは自分で動かした範囲（立って・座って）を1台のカメラで測るため、ゴニオメーターで測る値とは同じになりません。左右差と、前回からの変化を見るのに向いています。首の回旋は鼻の動きから計算した目安です。肩の内旋・外旋と体の回旋はカメラでは測れないため、先生が角度計で測った値を入れる欄にしています。'],
  ['重心の位置（推定）','体を頭・胴体・腕・脚などに分け、日本人の身体部分の重さの割合と重心の位置（阿江ほか 1992）を使って、体全体の重心を計算しています。足の裏の圧（足圧計で測る値）とは同じではありません。'],
  ['膝の内側への入り（ニーイン）','片脚スクワットと着地では、股関節・膝・足首を結ぶ線の曲がり（前額面投影角：FPPA）で見ています。2Dの動画で測る方法として広く使われ、女性は男性より大きく出やすいことが分かっています（Munroほか 2012）。10°以下を良好の目安にしています。両脚のスクワットは深くしゃがむと太ももが短く写って角度があてにならないため、すねの内側への傾き（5°以下を良好）で見ています。'],
  ['着地','着地の評価法（Landing Error Scoring System）では、着地の瞬間の膝の曲がりが30°未満、着地から膝がさらに曲がる量が45°未満、左右の足が同時に着地しない、などを「よくない着地」としています（Paduaほか）。'],
@@ -2976,7 +3054,8 @@ async function mExtract(k,file,opt){const mc=st.mc;if(!mc||!mc.test)return;const
     if(lm){const z=ids=>{const a=ids.map(j=>lm[j]).filter(q=>q&&(q.visibility==null||q.visibility>=0.3));return a.length?a.reduce((s,q)=>s+q.z,0)/a.length:null};const zr=z([12,24,26,28]),zl=z([11,23,25,27]);nb+=zr!=null&&zl!=null?(zr<zl?'R':'L'):'-'}else nb+='-';
     i++;
     if(i===CAL&&i<times.length){const s1=med(sk),s2=med(inf);if(mode==='seek'&&s1>80&&'requestVideoFrameCallback' in v&&!F.noAdapt)mode='play';
-     if((s2>200&&!F.noAdapt)||F.lite){lite=true;try{p.setOptions({modelComplexity:1})}catch(e){lite=false}}
+     if((s2>(T.grp==='rom'?450:200)&&!F.noAdapt)||F.lite){lite=true;// 可動域は角度の正確さを優先して、よほど遅い端末でなければ高精度のまま
+     try{p.setOptions({modelComplexity:1})}catch(e){lite=false}}
      const per=(mode==='play'?Math.max(40,step0*1000)+30:s1)+(lite?s2*0.45:s2),minStep=1/Math.max(6,T.fps*0.5);
      if(per*(times.length-i)/1000>150&&!F.noAdapt){const last=times[i-1],ns=Math.min(minStep,Math.max(step0,(win-last)/(150000/per)));if(ns>step0){times=times.slice(0,i);for(let t=last+ns;t<win-0.02;t+=ns)times.push(t)}}}
     const el=(performance.now()-t0)/1000,rem=el/i*(times.length-i);
@@ -3016,7 +3095,7 @@ if(CL.deletePatient&&!CL.deletePatient.__m){const dp=CL.deletePatient;CL.deleteP
 const canPhoto=()=>!isDemo()&&Store.mode==='cloud'&&!!(CL.sb&&CL.dek&&CL.clinic);
 function mPack2(mc,C){const p=st.patient||{},clips={},kf={};
  for(const c of MT[mc.test].clips){const cl=mc.clips[c.k],r=mc.res[c.k];if(!cl||!r||!r.ok)continue;clips[c.k]=mPack(cl);kf[c.k]=r.kf.map(f=>f.i)}
- return {test:mc.test,date:mc.date,ver:1,ageBand:p.ageBand||null,sex:p.sex||null,height:p.height||null,clips,kf,sum:{score:C.score,rows:C.rows.map(x=>({key:x.key,side:x.side,val:x.val,st:x.st,pR:x.pR,more:x.more})),lr:C.lr},care:mc.care||null,comment:mc.comment||'',kfn:mc.kfn||[]}}
+ return {test:mc.test,date:mc.date,ver:1,manual:mc.manual||{},ageBand:p.ageBand||null,sex:p.sex||null,height:p.height||null,clips,kf,sum:{score:C.score,rows:C.rows.map(x=>({key:x.key,side:x.side,val:x.val,st:x.st,pR:x.pR,more:x.more})),lr:C.lr},care:mc.care||null,comment:mc.comment||'',kfn:mc.kfn||[]}}
 async function mSave(){const mc=st.mc,p=st.patient;if(!mc||!p||!p.id)return;const C=mCombine(mc);if(!C.rows.length){toast('分析できた動画がありません');return}
  const cm=$('#mcomment');if(cm)mc.comment=cm.value;const b=$('#mSaveBtn');if(b){b.disabled=true;b.textContent='保存中…'}
  try{let fail=0;if(canPhoto()){const names=new Set(mc.kfn||[]);for(const c of MT[mc.test].clips){const r=mc.res[c.k];if(!r||!r.ok)continue;for(let j=0;j<r.kf.length;j++){const f=r.kf[j],nm='m_'+c.k+'_'+j;if(!f.img||f.saved)continue;if(b)b.textContent='写真を保存中…';
@@ -3027,7 +3106,7 @@ async function mSave(){const mc=st.mc,p=st.patient;if(!mc||!p||!p.id)return;cons
  catch(e){toast('保存できませんでした：'+msg(e))}
  if(st.view==='mres'){const btn=$('#mSaveBtn');if(btn){btn.disabled=mc.saved&&!mc.dirty;btn.textContent=mc.saved?(mc.dirty?'変更を保存':'保存済み ✓'):'結果を保存'}}}
 async function mOpenHist(id){const row=await Store.getMotion(st.patient.id,id);if(!MT[row.test])throw new Error('この記録は開けません');
- const mc={id:row.id,test:row.test,date:row.date,clips:{},res:{},comment:row.comment==null?null:row.comment,care:row.care||null,kfn:row.kfn||[],saved:true,dirty:false,fromHistory:true};
+ const mc={id:row.id,test:row.test,date:row.date,clips:{},res:{},manual:row.manual||{},comment:row.comment==null?null:row.comment,care:row.care||null,kfn:row.kfn||[],saved:true,dirty:false,fromHistory:true};
  for(const k in (row.clips||{})){const cl=mUnpack(row.clips[k]);mc.clips[k]=cl;mc.res[k]=mAnalyze(row.test,k,cl)}
  st.mc=mc;st.mbusy={};st.merr={};go('mres');
  if(canPhoto()&&mc.kfn.length){for(const k in mc.res){const r=mc.res[k];if(!r.ok)continue;for(let j=0;j<r.kf.length;j++){if(!mc.kfn.includes('m_'+k+'_'+j))continue;try{const blob=await CL.getPhoto(mc.id,'m_'+k+'_'+j);r.kf[j].img=await blobCanvas(blob);r.kf[j].saved=true}catch(e){}}}if(st.mc===mc&&st.view==='mres')mDrawAll()}}
@@ -3098,6 +3177,9 @@ if(ACT.openPatient&&!ACT.openPatient.__m){const o=ACT.openPatient;ACT.openPatien
 if(ACT.shareReport&&!ACT.shareReport.__m){const o=ACT.shareReport;ACT.shareReport=async b=>{if(st.repKind!=='motion')return o(b);if(!st.report)return;const blob=await new Promise(r=>st.report.toBlob(r,'image/jpeg',0.92)),file=new File([blob],repName(),{type:'image/jpeg'});
  try{if(navigator.canShare&&!navigator.canShare({files:[file]}))throw new Error('x');await navigator.share({files:[file],title:'動作分析レポート'})}catch(e){if(!(e&&e.name==='AbortError'))toast('この画面からは共有できませんでした。画像を長押しして保存してください')}};ACT.shareReport.__m=1}
 document.addEventListener('change',e=>{const t=e.target;if(!t||(t.id!=='mfile'&&t.id!=='mfileCam'))return;const f=t.files&&t.files[0],k=st.mtab;t.value='';if(f&&st.mc&&!st.mbusy[k])mExtract(k,f,{src:'file'})});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.mman||!st.mc)return;const mc=st.mc;mc.manual=mc.manual||{};const v=t.value.trim();
+ if(v===''||!isFinite(+v))delete mc.manual[t.dataset.mman];else mc.manual[t.dataset.mman]=Math.round(+v);
+ if(mc.saved)mc.dirty=true;const y=window.scrollY;render();window.scrollTo(0,y)});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mcomment'&&st.mc){st.mc.comment=e.target.value;if(st.mc.saved&&!st.mc.dirty){st.mc.dirty=true;const b=$('#mSaveBtn');if(b){b.disabled=false;b.textContent='変更を保存'}}}});
 let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(st.view==='motion'||st.view==='mres')mDrawAll()},200)});
 
@@ -3116,6 +3198,7 @@ const css=document.createElement('style');css.textContent=
  '.mfind{list-style:none;margin:0;padding:0;display:grid;gap:8px}.mfind li{border-left:4px solid var(--line);padding:4px 0 4px 10px}.mfind li.wn{border-color:var(--wn)}.mfind li.ng{border-color:var(--ng)}.mfind li.info{border-color:var(--gd)}.mfind small{display:block;color:var(--mut);font-size:13px;margin-top:2px}'+
  '.mtbl th small,.mtbl td small{display:block;font-weight:500;font-size:12px;color:var(--mut)}.mtbl td b{font-size:16px}.mdelta{color:var(--mut)}'+
  '.mcare{margin:0;padding-left:1.4em;display:grid;gap:10px}.mcare small{display:block;color:var(--mut)}.mcare p{margin:4px 0 2px;font-size:14px}'+
+ '.mtbl thead th{white-space:nowrap}.mman input{width:4.2em;font:inherit;font-size:16px;padding:6px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:right}.mman td{white-space:nowrap}'+
  '#mcomment{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}'+
  '.grstage .mseq{position:absolute;left:8px;top:8px;right:8px;margin:0;padding:8px 10px 8px 2em;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:1.5;border-radius:10px;pointer-events:none;max-height:40%;overflow:auto}'+
  '.btn.motion{border-color:var(--gd)}';
@@ -3208,8 +3291,8 @@ function motionTags(rows){const w={},add=(t,v,why)=>{const o=w[t]||(w[t]={w:0,wh
  for(const r of rows||[]){if(!r.st||r.st==='ok')continue;const v=100-(r.sc==null?60:r.sc),lab=(MS_LABEL(r.key));switch(r.key){
   case 'kneeIn':add('kneeIn',v,lab);break;case 'icFlex':case 'absorb':case 'trunkAbs':case 'sym':add('land',v,lab);add('heel',v*0.5,lab);break;
   case 'holdTime':case 'sway':case 'pelDrop':add('balance',v,lab);break;case 'ankDF':case 'ankPF':add('land',v*0.6,lab);add('lowerStiff',v*0.8,lab);break;
-  case 'shAbd':case 'shFlex':case 'shExt':case 'neckLat':case 'neckFlex':case 'neckExt':add('upperStiff',v,lab);break;
-  case 'trunkFlex':case 'trunkExt':case 'trunkLat':case 'hipFlex':case 'hipExt':case 'hipAbd':add('lowerStiff',v,lab);break;
+  case 'shAbd':case 'shFlex':case 'shExt':case 'shER':case 'shIR':case 'neckLat':case 'neckFlex':case 'neckExt':case 'neckRot':add('upperStiff',v,lab);break;
+  case 'trunkFlex':case 'trunkExt':case 'trunkLat':case 'trunkRot':case 'hipFlex':case 'hipExt':case 'hipAbd':case 'hipAdd':case 'hipIR':case 'hipER':add('lowerStiff',v,lab);break;
   case 'loadLR':case 'pelTilt':add('pelvis',v*0.6,lab);break;case 'comAP':if(r.val!=null&&r.val<25)add('heel',30,'重心がかかと寄り');break}}
  return w}
 const MS_LABEL=k=>{try{return (MOTION.MS[k]||{}).l||k}catch(e){return k}};

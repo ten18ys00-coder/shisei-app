@@ -80,8 +80,8 @@ function motionTags(rows){const w={},add=(t,v,why)=>{const o=w[t]||(w[t]={w:0,wh
  for(const r of rows||[]){if(!r.st||r.st==='ok')continue;const v=100-(r.sc==null?60:r.sc),lab=(MS_LABEL(r.key));switch(r.key){
   case 'kneeIn':add('kneeIn',v,lab);break;case 'icFlex':case 'absorb':case 'trunkAbs':case 'sym':add('land',v,lab);add('heel',v*0.5,lab);break;
   case 'holdTime':case 'sway':case 'pelDrop':add('balance',v,lab);break;case 'ankDF':case 'ankPF':add('land',v*0.6,lab);add('lowerStiff',v*0.8,lab);break;
-  case 'shAbd':case 'shFlex':case 'shExt':case 'neckLat':case 'neckFlex':case 'neckExt':add('upperStiff',v,lab);break;
-  case 'trunkFlex':case 'trunkExt':case 'trunkLat':case 'hipFlex':case 'hipExt':case 'hipAbd':add('lowerStiff',v,lab);break;
+  case 'shAbd':case 'shFlex':case 'shExt':case 'shER':case 'shIR':case 'neckLat':case 'neckFlex':case 'neckExt':case 'neckRot':add('upperStiff',v,lab);break;
+  case 'trunkFlex':case 'trunkExt':case 'trunkLat':case 'trunkRot':case 'hipFlex':case 'hipExt':case 'hipAbd':case 'hipAdd':case 'hipIR':case 'hipER':add('lowerStiff',v,lab);break;
   case 'loadLR':case 'pelTilt':add('pelvis',v*0.6,lab);break;case 'comAP':if(r.val!=null&&r.val<25)add('heel',30,'重心がかかと寄り');break}}
  return w}
 const MS_LABEL=k=>{try{return (MOTION.MS[k]||{}).l||k}catch(e){return k}};
