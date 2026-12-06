@@ -29,3 +29,5 @@
 - 姿勢アプリの表（patients / sessions / gait_sessions）は Re:MOVE から読むだけで、書き換えない。
 - 古いGoogle（Apps Script）のURLは「新しいURLに移りました」の案内だけを出すようにした（2026-12-04）。これからは更新してもGoogleドライブへ本体をアップロードしない。
 - 使い方ガイド（guide.html）・利用規約（terms.html）・患者さんへの説明と同意書（consent.html、?clinic=院コード で院名入り）も、機能を変えたら合わせて直す。
+- 患者さんの同意（2026-12-06）：patients に consent_at（同意を記録した日時）・consent_ver（同意書の版、今は 2026-12-04）・research_ok（名前なしの数値を統計に使ってよいか、既定は true）。research_ok=false の患者さんの記録は、管理側の集計（research_sessions と admin_read の決まり）に入らない。保存では、わかっている時だけ送る（取り込みで上書きして消さないため）。
+- バックアップ（2026-12-06）：Edge Function `backup`（x-backup-key ＝ private.backup_state.key）。全テーブルと、前回から増えた写真・動画（暗号化のまま）を zip で返す。Googleドライブの「姿勢分析_バックアップ」に保存できたら `?action=ack&upto=…` を呼ぶ。Supabase側にコピーは置かない（無料プランのまま）。鍵は会話の記録などに書かない。
