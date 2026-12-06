@@ -4,7 +4,7 @@
 motion.js / extras.js を直したら、このスクリプトを実行してから公開する：  python3 tools/inject_motion.py"""
 import os,re
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES=[('motion.js','動作分析'),('extras.js','追加機能')]
+FILES=[('motion.js','動作分析'),('extras.js','追加機能'),('sport.js','トップ選手との比較')]
 for f in ['index.html','demo.html']:
     p=os.path.join(ROOT,f);s=open(p,encoding='utf-8').read()
     s=re.sub(r'<script src="motion\.js[^"]*"></script>\n?','',s)
