@@ -106,6 +106,38 @@ Object.assign(ACT,{prodEdit:()=>prodEdit(),
  prodAdd:()=>{const f=$('#prodForm');if(!f)return;const i=f.querySelectorAll('fieldset.xpe').length,fs=document.createElement('div');fs.innerHTML='<fieldset class="xpe" data-i="'+i+'"><label>商品名<input name="name"></label><label>値段<input name="price" placeholder="例 6,000円"></label><label>説明（患者さんに見せる一言）<input name="note"></label><div class="xtags">'+TAGS.map(([k,l])=>'<label><input type="checkbox" name="tag" value="'+k+'"> '+l+'</label>').join('')+'</div></fieldset>';f.insertBefore(fs.firstChild,f.querySelector('[data-act=prodAdd]'))},
  prodDel:b=>{const fs=b.closest('fieldset');if(fs)fs.remove()}});
 
+/* ===== 3c. 見る場所（オステオパシーの視点）と、院ごとの書きかえ ===== */
+// 結果の札（悩みの種類）ごとに、評価・アプローチで見る場所の初期の候補。院の設定（clinics.settings.tech）で書きかえられる
+const LOOK={
+ catback:'上位胸椎〜頸胸移行部の動き、胸郭（肋骨）と横隔膜の動き、後頭下の緊張、胸の前（小胸筋・大胸筋）の筋膜',
+ sit:'腰仙部と仙骨の動き、仙腸関節、ハムストリングス〜仙結節靱帯の緊張、腹部の筋膜',
+ lordosis:'胸腰移行部〜腰椎の動き、横隔膜（脚部）と腸腰筋の緊張、腹部前面の筋膜、股関節の前面',
+ sway:'股関節の前面（腸腰筋・前方の関節包）、胸腰移行部、足関節の背屈',
+ pelvis:'仙腸関節と恥骨結合、腰方形筋、股関節の動き、脚の機能的な長さの差',
+ neck:'上位頸椎・第1肋骨・胸郭上口、斜角筋・肩甲挙筋、顎関節',
+ knee:'脛骨の回旋と腓骨頭の動き、距骨下関節、股関節の回旋、脚の外側・内側の筋膜',
+ hyperext:'膝窩部・後方の関節包、足関節の背屈、ハムストリングスと腓腹筋',
+ heel:'足部（距骨下関節・立方骨・楔状骨）の動き、足底筋膜、下腿の後面',
+ kneeIn:'股関節の外旋・外転の働き、足部アーチ（舟状骨）、脛骨の回旋',
+ land:'足関節（距骨）の動き、下腿の筋膜、膝で衝撃を吸収する力（大腿四頭筋）',
+ balance:'足部・足関節の感覚と動き、股関節、体幹（横隔膜・骨盤底）の安定',
+ upperStiff:'胸椎・肋骨の動き、肩甲胸郭関節、頸椎',
+ lowerStiff:'腰椎・骨盤・股関節の動き、脚の筋膜の連なり'};
+function techSet(){try{const t=CL.clinic&&CL.clinic.settings&&CL.clinic.settings.tech;return t&&typeof t==='object'?t:{}}catch(e){return {}}}
+const lookTxt=k=>{const t=techSet();return Object.prototype.hasOwnProperty.call(t,k)?String(t[k]||''):(LOOK[k]||'')};
+const canEditTech=()=>{try{return !isDemo()&&typeof Store==='object'&&Store.mode==='cloud'}catch(e){return false}};
+function lookList(w,n){return Object.keys(w).filter(k=>w[k].w>0&&lookTxt(k)).sort((a,b)=>w[b].w-w[a].w).slice(0,n||3)}
+function lookHtml(w){const ks=lookList(w,3);if(!ks.length)return '';const custom=Object.keys(techSet()).length>0;
+ return '<li><b>見る場所（'+(isHosaka()?'オステオパシーの視点':'全身のつながりから')+'）</b><span>'+ks.map(k=>'<i class="xlk">'+esc(TAGL[k]||k)+'</i>'+esc(lookTxt(k))).join('<br>')+'</span></li>'+
+  (canEditTech()?'<li class="xedit"><button class="link" data-act="techEdit">'+(custom?'院の施術メモを編集':'院のやり方に書きかえる')+'</button></li>':'')}
+function techEdit(){const t=techSet();
+ openModal('<h2>施術の候補（見る場所）を書きかえる</h2><p class="mut">結果に出る「見る場所」を、院のやり方に合わせて書きかえられます。空にした項目は出しません。先生向けのカードだけに出て、レポートには出ません。</p><form id="techForm" class="form">'+
+  TAGS.map(([k,l])=>'<label>'+esc(l)+'<textarea name="'+k+'" rows="2">'+esc(lookTxt(k))+'</textarea></label>').join('')+
+  '<div class="macts"><button class="btn pri" type="submit">保存</button><button class="btn" type="button" data-act="techReset">初期の内容に戻す</button><button class="btn" type="button" data-act="closeModal">閉じる</button></div></form>');
+ const f=$('#techForm');f.onsubmit=async e=>{e.preventDefault();const out={};TAGS.forEach(([k])=>{const v=f.querySelector('[name='+k+']').value.trim();if(v!==(LOOK[k]||''))out[k]=v});
+  const b=f.querySelector('[type=submit]');b.disabled=true;b.textContent='保存中…';try{await CL.saveSettings({tech:out});closeModal();toast('保存しました');render()}catch(err){toast('保存できませんでした：'+msg(err));b.disabled=false;b.textContent='保存'}}}
+Object.assign(ACT,{techEdit:()=>techEdit(),techReset:()=>{const f=$('#techForm');if(!f)return;TAGS.forEach(([k])=>{const a=f.querySelector('[name='+k+']');if(a)a.value=LOOK[k]||''})}});
+
 /* ===== 3. 施術の候補（先生向け） ===== */
 const JNT={
  headFwd:['上位頸椎（後頭下）','頸胸移行部（C7〜T1）','上位胸椎の伸展'],trunkFwd:['胸椎の伸展','肋椎関節・胸郭','肩甲胸郭関節'],
@@ -126,12 +158,14 @@ function techCard(c,A){let C;try{C=careFrom(A)}catch(e){return ''}const finds=A.
   (soft.length?li(US+'を使う候補',esc(soft.slice(0,2).map(nm).join('、'))+'：関節の動く範囲を広げてから整復・運動へ'):'')+
   (ems.length?li('働かせる筋肉（'+EM+'）',esc(ems.map(nm).join('、'))):'')+
   (weak.length?li('運動療法・セルフケアで定着',esc(weak.map(nm).join('、'))+'。卒業できる方には自宅のセルフケアを中心に'):'')+
-  '</ol><p class="note">痛みのある場所を直接ではなく、原因になっている場所から全身を整える順番の目安です：①関節の動き（整復）→ ②硬い筋肉をゆるめる（'+US+'・軟部組織）→ ③弱い筋肉を働かせる（'+EM+'・運動療法）→ ④姿勢を再撮影して変化を確認。最終的な判断は、問診・視診・触診とエコーでの確認を優先してください。</p></details>'}
+  lookHtml(postureTags(c,A))+'</ol><p class="note">痛みのある場所を直接ではなく、原因になっている場所から全身を整える順番の目安です：①関節の動き（整復）→ ②硬い筋肉をゆるめる（'+US+'・軟部組織）→ ③弱い筋肉を働かせる（'+EM+'・運動療法）→ ④姿勢を再撮影して変化を確認。最終的な判断は、問診・視診・触診とエコーでの確認を優先してください。</p></details>'}
 
 /* ===== 3b. 筋力検査の結果 → 施術の候補（先生向け） ===== */
 // MMTのキー → EMS（JOYとれ）で働かせやすい筋か
 const EMS_MMT=['trF','trE','trR','hF','hE','hA','hAd','kE','kF','aP'];
-function motionTech(mc,C){if(!['mmt','cs30','heel'].includes(mc.test))return '';let MSx;try{MSx=MOTION.MS}catch(e){return ''}
+function motionTech(mc,C){let MSx;try{MSx=MOTION.MS}catch(e){return ''}
+ if(!['mmt','cs30','heel'].includes(mc.test)){const lk=lookHtml(motionTags(C.rows));if(!lk)return '';
+  return '<details class="card xtech"><summary><b>施術の候補（先生向け）</b><span class="mut">レポートには出ません・タップで開く</span></summary><ol class="xtl">'+lk+'</ol><p class="note">最終的な判断は、問診・視診・触診とエコーでの確認を優先してください。</p></details>'}
  const weak=C.rows.filter(x=>x.st&&x.st!=='ok'&&MSx[x.key]&&MSx[x.key].mmt&&x.key!=='mmt_grip');
  const nm=x=>(x.side?jp(x.side)+'・':'')+MSx[x.key].l.replace(/^.*（|）$/g,'');
  const extra=[];C.rows.forEach(x=>{if(x.st&&x.st!=='ok'){if(x.key==='cs30Reps')extra.push('大腿四頭筋','大殿筋');if(x.key==='heelReps')extra.push((x.side?jp(x.side)+'・':'')+'下腿三頭筋')}});
@@ -142,7 +176,7 @@ function motionTech(mc,C){if(!['mmt','cs30','heel'].includes(mc.test))return '';
  return '<details class="card xtech"><summary><b>施術の候補（先生向け）</b><span class="mut">レポートには出ません・タップで開く</span></summary><ol class="xtl">'+
   (ems.length?li('働かせる筋肉（'+EM+'）',[...new Set(ems)].join('、')):'')+
   li('運動療法・セルフケアで定着',all.join('、')+'。自分でできる方は、結果の画面の「おすすめのセルフケア」を中心に')+
-  li('筋力が出にくい原因も確認',"痛み・関節の動きの悪さ（可動域チェック）・姿勢のくずれがあると、筋が働きにくくなります。整復や軟部組織へのアプローチで動きを出してから、もう一度測ると変化が分かります")+
+  lookHtml(motionTags(C.rows))+li('筋力が出にくい原因も確認',"痛み・関節の動きの悪さ（可動域チェック）・姿勢のくずれがあると、筋が働きにくくなります。整復や軟部組織へのアプローチで動きを出してから、もう一度測ると変化が分かります")+
   '</ol><p class="note">最終的な判断は、問診・視診・触診とエコーでの確認を優先してください。</p></details>'}
 /* ===== 4. 本体へ登録 ===== */
 XV.postureExtra=(c,A)=>{let h='';try{h+=comCard(c)}catch(e){console.error(e)}try{h+=productCard(postureTags(c,A))}catch(e){console.error(e)}try{h+=techCard(c,A)}catch(e){console.error(e)}return h};
@@ -154,7 +188,8 @@ const css=document.createElement('style');css.textContent=
  '.xcom{margin:8px 0 12px}.xcom b{font-size:16px;margin-right:8px}.xbar{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));margin:8px 0 2px}.xbar i{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--g);border:2px solid var(--card)}.xbarl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}'+
  '.xprod{list-style:none;margin:0;padding:0;display:grid;gap:10px}.xprod li{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.xprod li>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.xprod b{font-size:16px}.xprice{font-weight:700;color:var(--g)}.xprod p{margin:4px 0;font-size:14px}.xprod small{color:var(--mut);font-size:12px}'+
  '.xpe{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;display:grid;gap:6px}.xtags{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.xtags label{display:flex;gap:4px;align-items:center;font-weight:500}.xtags input{width:auto}'+
+ '.xlk{display:inline-block;font-style:normal;font-weight:700;font-size:12px;background:var(--soft);border-radius:6px;padding:1px 6px;margin:4px 6px 2px 0}.xtl li.xedit{list-style:none;margin-left:-1.4em}'+
  '.xtech summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.xtl{margin:10px 0;padding-left:1.4em;display:grid;gap:8px}.xtl b{display:block}.xtl span{font-size:14px}';
 document.head.appendChild(css);
-window.XTRA={postureCOM,products,pickProducts,postureTags,motionTags,techCard,DEF_PRODUCTS};
+window.XTRA={postureCOM,products,pickProducts,postureTags,motionTags,techCard,techEdit,LOOK,DEF_PRODUCTS};
 })();
