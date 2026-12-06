@@ -31,3 +31,10 @@
 - 使い方ガイド（guide.html）・利用規約（terms.html）・患者さんへの説明と同意書（consent.html、?clinic=院コード で院名入り）も、機能を変えたら合わせて直す。
 - 患者さんの同意（2026-12-06）：patients に consent_at（同意を記録した日時）・consent_ver（同意書の版、今は 2026-12-04）・research_ok（名前なしの数値を統計に使ってよいか、既定は true）。research_ok=false の患者さんの記録は、管理側の集計（research_sessions と admin_read の決まり）に入らない。保存では、わかっている時だけ送る（取り込みで上書きして消さないため）。
 - バックアップ（2026-12-06）：Edge Function `backup`（x-backup-key ＝ private.backup_state.key）。全テーブルと、前回から増えた写真・動画（暗号化のまま）を zip で返す。Googleドライブの「姿勢分析_バックアップ」に保存できたら `?action=ack&upto=…` を呼ぶ。Supabase側にコピーは置かない（無料プランのまま）。鍵は会話の記録などに書かない。
+
+## 動作分析・追加機能（motion.js / extras.js）
+- `motion.js`：動作分析（可動域・重心・動作テスト）。`extras.js`：姿勢の結果に出す「重心の位置」「おすすめの商品」「施術の候補（先生向け）」。
+- この2つは、index.html と demo.html の本体スクリプトの中に**自動で埋め込んで**使います（本体のスクリプトは外から中の関数が見えないため）。
+- 直すときは `motion.js` / `extras.js` を直してから `python3 tools/inject_motion.py` を実行してください。HTMLの「ここから〜ここまで」の印の間は直接直さないでください（次の実行で上書きされます）。
+- 動作分析の記録は `motion_sessions` テーブル、キーフレーム画像は photos バケット（暗号化）に入ります。
+- おすすめ商品は院ごとに `clinics.settings.products` に保存されます（結果画面の「商品の登録・変更」）。未登録の院には出ません（ほさか整骨院とデモは初期の商品リストを使います）。
