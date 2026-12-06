@@ -46,7 +46,7 @@ textarea{line-height:1.6;resize:vertical}
 .plist button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n s" "m s";gap:2px 12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font:inherit;color:inherit;cursor:pointer;min-height:64px}
 .pn{grid-area:n;font-weight:700;font-size:17px}.pn small{font-weight:400;color:var(--mut);font-size:13px;margin-left:6px}.pm{grid-area:m;font-size:13px;color:var(--mut)}
 .ps{grid-area:s;align-self:center;font-size:26px;font-weight:700}.ps small,.sv small{font-size:12px;margin-left:2px}
-.s-ok{color:var(--ok)}.s-wn{color:var(--wn)}.s-ng{color:var(--ng)}
+.s-ok{color:var(--ok)}.s-wn{color:var(--wn)}.s-ng{color:var(--ng)}.s-na{color:var(--mut)}
 .empty{padding:28px 18px;text-align:center;color:var(--mut);border:1.5px dashed var(--line);border-radius:16px}
 .crumb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.back{background:none;border:0;font:inherit;color:var(--g2);font-weight:700;cursor:pointer;min-height:44px;padding:0}
 .phead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}.acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -91,7 +91,7 @@ figcaption{font-size:13px;color:var(--mut);text-align:center;margin-top:4px}
 .legend{list-style:none;padding:0;margin:8px 0;font-size:14px}.legend li{display:flex;gap:8px;align-items:center;margin:3px 0}.legend i{width:22px;height:6px;border-radius:3px;flex:none}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:500}
 td.r,th.r{text-align:right;white-space:nowrap}td small{display:block;color:var(--mut);font-size:12px}
-.badge{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap;border:1.5px solid currentColor}.b-ok{color:var(--ok)}.b-wn{color:var(--wn)}.b-ng{color:var(--ng)}
+.badge{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap;border:1.5px solid currentColor}.b-ok{color:var(--ok)}.b-wn{color:var(--wn)}.b-ng{color:var(--ng)}.b-na{color:var(--mut)}
 .mlist{list-style:none;margin:0;padding:0}.mlist li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}.mlist li.gh{font-weight:700;color:var(--g2);border-bottom:2px solid var(--line);padding-top:16px}.mlist li.gh:first-child{padding-top:0}
 .jg{display:flex;align-items:center;gap:4px;margin-top:6px;flex-wrap:wrap}.jg>span{font-size:11px;color:var(--mut);margin-right:2px}
 .jg button{appearance:none;font:inherit;font-size:12px;font-weight:700;min-height:30px;padding:2px 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer}
@@ -212,7 +212,7 @@ const FRONT_BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,2
 const sideEdit=n=>{const s=SIDE[n];return [0,s.ear,s.sh,s.hip,s.kn,s.an]};
 const sideBones=n=>{const s=SIDE[n];return [[0,s.ear],[s.ear,s.sh],[s.sh,s.el],[s.el,s.wr],[s.sh,s.hip],[s.hip,s.kn],[s.kn,s.an],[s.an,s.he],[s.an,s.ft]]};
 const COL={ok:'#3fae7c',wn:'#e2a33a',ng:'#e0573f'};
-const STL={ok:'良好',wn:'注意',ng:'要改善'};
+const STL={ok:'良好',wn:'注意',ng:'要改善',na:'参考値'};
 const tipF=t=>typeof t==='function'?t:()=>t;
 const SPEC={
  headTilt:{g:'front',label:'頭の傾き',good:2,bad:6,dir:v=>v>0?'頭が左に傾いている':'頭が右に傾いている',tip:'首まわりの筋肉の緊張に左右差が出やすい状態です。'},
@@ -773,8 +773,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.12.06b';
+const APP_VERSION='2026.12.06c';
 const CHANGELOG=[
+ {v:'2026.12.06c',d:'12月6日（3）',items:['歩行分析の精度を上げました。動画を最大60コマ/秒で読み、1歩ごとの値から外れた歩を除いてまとめます','各項目に「信頼度（高・中・低）」を出します。低い項目は判定とスコアに入れず「参考値」にします','前回との比較は、誤差の範囲より大きく変わったときだけ「改善・悪化」と出します']},
  {v:'2026.12.06b',d:'12月6日（2）',only:'hosaka',items:['院の管理で選べるアプリの色に「青と白」と「金」を追加しました']},
  {v:'2026.12.06',d:'12月6日',items:['患者さんの同意を記録できるようにしました。新しい患者さんの登録では「説明をして同意をもらいました」のチェックが必要です','名前を含まない測定値を統計に使ってよいか、患者さんごとに選べます（使わない方の記録は集計に入りません）','これまでの患者さんは、患者さんの画面の「同意を記録する」から記録できます']},
  {v:'2026.12.04c',d:'12月4日（3）',items:['使い方ガイドと利用規約を、ホームと結果の画面のいちばん下から開けるようにしました','患者さんへの「ご説明と同意書」（A4・印刷用）も同じところから開けます。院の名前が入った状態で印刷できます']},
@@ -1556,7 +1557,8 @@ function gAnalyzeClip(cl,opt){opt=opt||{};
  const dt=gMed(cl.t.slice(1).map((t,i)=>t-cl.t[i]))||1/30,W=dt<=0.045?5:3,gap=Math.max(2,Math.round(0.13/dt));
  const A=gAssign(cl,face);
  const S={R:{},L:{}};
- for(const sd of ['R','L'])for(const j of GJ){const xs=gSmooth(gFill(A.map(o=>o[sd][j]?o[sd][j].x:null),gap),W),ys=gSmooth(gFill(A.map(o=>o[sd][j]?o[sd][j].y:null),gap),W);S[sd][j]=xs.map((x,i)=>x!=null&&ys[i]!=null?{x,y:ys[i]}:null)}
+ const sm1=a=>{let b=gSmooth(a,W);if(dt<=0.025)b=gSmooth(b,W);return b};
+ for(const sd of ['R','L'])for(const j of GJ){const xs=sm1(gFill(A.map(o=>o[sd][j]?o[sd][j].x:null),gap)),ys=sm1(gFill(A.map(o=>o[sd][j]?o[sd][j].y:null),gap));S[sd][j]=xs.map((x,i)=>x!=null&&ys[i]!=null?{x,y:ys[i]}:null)}
  const P=(sd,j,i)=>S[sd][j][i];
  const midS=i=>P('R','sh',i)&&P('L','sh',i)?{x:(P('R','sh',i).x+P('L','sh',i).x)/2,y:(P('R','sh',i).y+P('L','sh',i).y)/2}:null;
  const midH=i=>P('R','hip',i)&&P('L','hip',i)?{x:(P('R','hip',i).x+P('L','hip',i).x)/2,y:(P('R','hip',i).y+P('L','hip',i).y)/2}:null;
@@ -1572,7 +1574,7 @@ function gAnalyzeClip(cl,opt){opt=opt||{};
  if(i1-i0+1<Math.max(opt.pass?8:12,Math.round((opt.minDur||1.2)/dt))){res.warn.push(frontal!=null&&frontal<0.3?'正面（または真後ろ）から撮った動画ではないようです。歩く道のまっすぐ正面にカメラを置いて撮り直してください。':'全身（特に両足）がはっきり写っている時間が短すぎます。頭からつま先まで入るように撮り直してください。');return res}
  res.i0=i0;res.i1=i1;res.dur=cl.t[i1]-cl.t[i0];
  // 足の速さ（体幹の長さ／秒）
- const k=Math.max(1,Math.round(0.05/dt));
+ const k=Math.max(1,Math.round(0.065/dt));// 足の速さは、コマ数によらず約±65msで計算
  const spd=sd=>Array.from({length:n},(_,i)=>{if(i<i0||i>i1)return null;const a=F[sd][Math.max(i0,i-k)],b=F[sd][Math.min(i1,i+k)],tt=cl.t[Math.min(i1,i+k)]-cl.t[Math.max(i0,i-k)];if(!a||!b||!tt||!torso[i])return null;return Math.hypot(b.x-a.x,b.y-a.y)/tt/torso[i]});
  const V={R:spd('R'),L:spd('L')};
  const win=Math.max(2,Math.round(0.6/dt));
@@ -1610,7 +1612,7 @@ function gAnalyzeClip(cl,opt){opt=opt||{};
  const dsF=[];for(let i=i0;i<=i1;i++)if(sw.R[i]===0&&sw.L[i]===0)dsF.push(i);
  const base=a=>dsF.length>=5?gMed(dsF.map(i=>a[i])):gMed(a);// 両脚がついている瞬間を基準（カメラの傾き・立ったときの左右差を除く）
  const phi0=base(phi),psi0=base(psi);
- const sm=a=>gSmooth(gSmooth(a,W),W);
+ const sm=a=>{let b=gSmooth(gSmooth(a,W),W);if(dt<=0.025)b=gSmooth(gSmooth(b,W),W);return b};
  const fppa=sd=>Array.from({length:n},(_,i)=>{const h=P(sd,'hip',i),kn=P(sd,'kn',i),an=P(sd,'an',i),o=P(gOp(sd),'hip',i);if(!h||!kn||!an||!o||i<i0||i>i1)return null;
   const a1=Math.atan2(kn.x-h.x,kn.y-h.y),a2=Math.atan2(an.x-kn.x,an.y-kn.y);let d=(a2-a1)*D;while(d>180)d-=360;while(d<-180)d+=360;
   const mdir=Math.sign(o.x-h.x)||1;// 体の中心側
@@ -1628,14 +1630,14 @@ function gAnalyzeClip(cl,opt){opt=opt||{};
  res.drop={};res.lean={};res.knee={};res.key={};res.thrust={};
  for(const sd of ['R','L']){const sg=sd==='R'?1:-1;
   const dp=ints[sd].map(s=>peakIn(res.series.phi,s,sg)).filter(Boolean),ln=ints[sd].map(s=>peakIn(res.series.psi,s,-sg)).filter(Boolean);
-  res.drop[sd]=dp.length?{v:wmean(dp),n:dp.length}:null;res.lean[sd]=ln.length?{v:wmean(ln),n:ln.length}:null;
+  const A1=a=>a.map(x=>({v:x.v,w:x.w}));res.drop[sd]=dp.length?{v:wmean(dp),n:dp.length,a:A1(dp)}:null;res.lean[sd]=ln.length?{v:wmean(ln),n:ln.length,a:A1(ln)}:null;
   if(dp.length){const m=res.drop[sd].v;res.key[sd]=dp.slice().sort((a,b)=>Math.abs(a.v-m)-Math.abs(b.v-m))[0].i}
   const kv=[];stance[sd].forEach(s=>{const d=T(s.b)-T(s.a);if(!s.full&&d<0.25)return;const L=s.b-s.a,a=s.a+Math.round(L*0.05),b=s.a+Math.round(L*0.6);const w=[];for(let i=a;i<=b;i++)if(K[sd][i]!=null)w.push(K[sd][i]);if(w.length<2)return;const m=gMean(w),sg=m>=0?1:-1;
    kv.push({v:sg*gPct(w.map(x=>x*sg),0.8),w:wOf(s),i:s.a+Math.round(L*0.3)})});
-  res.knee[sd]=kv.length?{v:wmean(kv),n:kv.length}:null;
+  res.knee[sd]=kv.length?{v:wmean(kv),n:kv.length,a:kv.map(x=>({v:x.v,w:x.w}))}:null;
   const th=[];stance[sd].forEach(s=>{const d=T(s.b)-T(s.a);if(!s.full&&d<0.3)return;if(s.a<=i0)return;const L=s.b-s.a,ic=[],mid=[];for(let i=s.a;i<=s.a+Math.max(1,Math.round(L*0.08));i++)if(K[sd][i]!=null)ic.push(K[sd][i]);
    for(let i=s.a+Math.round(L*0.3);i<=s.a+Math.round(L*0.45);i++)if(K[sd][i]!=null)mid.push(K[sd][i]);if(ic.length&&mid.length)th.push({v:gMean(mid)-gMean(ic),w:wOf(s)})});
-  res.thrust[sd]=th.length?{v:wmean(th),n:th.length}:null}
+  res.thrust[sd]=th.length?{v:wmean(th),n:th.length,a:th.map(x=>({v:x.v,w:x.w}))}:null}
  // 参考値：足を置く幅、体の横揺れ
  const sw2=[];for(let i=i0;i<=i1;i++)if(sw.R[i]===0&&sw.L[i]===0&&hipW[i])sw2.push(Math.abs(F.R[i].x-F.L[i].x)/hipW[i]);res.width=sw2.length>=3?gMed(sw2):null;
  const hw2=Math.max(2,Math.round(0.55/dt)),rr=[];for(let i=i0+hw2;i<=i1-hw2;i++){const m=midH(i);if(!m||!hipW[i])continue;const a=[];for(let j=i-hw2;j<=i+hw2;j++){const q=midH(j);if(q)a.push(q.x)}rr.push((m.x-gMean(a))/hipW[i])}
@@ -1647,27 +1649,39 @@ function gAnalyzeClip(cl,opt){opt=opt||{};
  res.ok=contacts.length>=2&&(nR+nL)>=2;res.wt=gMean(hipW.slice(i0,i1+1).filter(Boolean).map(x=>x*x))||0;
  return res}
 
-/* 前後の結果をまとめて採点 */
+/* 1歩ごとの値を、外れ値に強い方法でまとめる：重み付き中央値とMAD（ばらつき）で外れた歩を除き、残りの重み付き平均。
+   カメラから遠すぎる歩（体の幅が最大の約3割以下）は、近い歩が3つ以上あれば使わない。se＝平均の誤差（標準誤差） */
+function gRob(items,smin){let a=(items||[]).filter(x=>x&&x.v!=null&&isFinite(x.v)&&x.w>0);if(!a.length)return null;
+ const near=a.filter(x=>x.w>=0.1);if(near.length>=3)a=near;
+ const wmed=b=>{const c=b.slice().sort((x,y)=>x.v-y.v),W=c.reduce((q,x)=>q+x.w,0);let s=0;for(const x of c){s+=x.w;if(s>=W/2)return x.v}return c[c.length-1].v};
+ const m=wmed(a),sc=Math.max(smin,1.4826*wmed(a.map(x=>({v:Math.abs(x.v-m),w:x.w}))));
+ const k=a.length>=4?a.filter(x=>Math.abs(x.v-m)<=2.5*sc):a;
+ const W=k.reduce((q,x)=>q+x.w,0),W2=k.reduce((q,x)=>q+x.w*x.w,0),v=k.reduce((q,x)=>q+x.v*x.w,0)/W,ne=W*W/W2;
+ const sd=k.length>1?Math.sqrt(k.reduce((q,x)=>q+x.w*(x.v-v)*(x.v-v),0)/W*k.length/(k.length-1)):sc;
+ return {v,se:Math.max(sd,smin)/Math.sqrt(ne),n:k.length,out:a.length-k.length,wild:a.length-k.length>Math.max(1,a.length*0.3)}}// wild＝外れた歩が多い（前と後ろで食い違うなど）
+const GREL={hi:'高',mid:'中',lo:'低'};
+/* 前後の結果をまとめて採点。信頼度：誤差の幅（95%）が注意の幅（良好〜要改善の差）より広い、または3歩未満なら「低」で判定しない */
 function gCombine(rs){rs=[].concat(...rs.map(r=>r&&r.round?r.passes.map(p=>p.r):[r]));const ok=rs.filter(r=>r&&r.ok),rows=[];
- const pool=(f,sd)=>{let s=0,c=0;ok.forEach(r=>{const x=r[f]&&r[f][sd];if(x&&x.v!=null){s+=x.v*x.n;c+=x.n}});return c?{v:s/c,n:c}:null};
+ const items=(f,sd)=>[].concat(...ok.map(r=>(r[f]&&r[f][sd]&&r[f][sd].a)||[]));
  const spec=k=>{const s=GSPEC[k],o=(typeof CFG!=='undefined'&&CFG[k])||{};return {good:o.good!=null?o.good:s.good,bad:o.bad!=null?o.bad:s.bad}};
- const add=(k,sd,v,n,dir,tip)=>{if(v==null)return;const q=spec(k),sc=Math.round(score(v,q));rows.push({key:k,side:sd,val:v,n,score:sc,st:stOf(v,q),label:GSPEC[k].label+(sd?'（'+jpS(sd)+'脚で立つとき）':''),dir,tip})};
+ const add=(k,sd,v,n,se,dir,tip,wild)=>{if(v==null)return;const q=spec(k),sc=Math.round(score(v,q)),h=1.96*se,tol=q.bad-q.good,rel=wild||n<3||h>tol?'lo':n<5||h>tol*0.6?'mid':'hi';
+  rows.push({key:k,side:sd,val:v,n,se,rel,score:sc,st:rel==='lo'?'na':stOf(v,q),label:GSPEC[k].label+(sd?'（'+jpS(sd)+'脚で立つとき）':''),dir,tip})};
  const ssA={R:[],L:[]};ok.forEach(r=>{for(const sd of ['R','L'])if(r.ss[sd]!=null)ssA[sd].push({v:r.ss[sd],w:(r.ssW&&r.ssW[sd])||r.ssN[sd]||1,n:r.ssN[sd]})});
  const wm=a=>{const W=a.reduce((q,x)=>q+x.w,0);return a.length?(W?a.reduce((q,x)=>q+x.v*x.w,0)/W:gMean(a.map(x=>x.v))):null};
- const ssR=wm(ssA.R),ssL=wm(ssA.L);ssA.R.length=ssA.R.reduce((q,x)=>q+x.n,0);ssA.L.length=ssA.L.reduce((q,x)=>q+x.n,0);
- const prs=[].concat(...ok.map(r=>r.pairs||[])),pW=prs.reduce((q,x)=>q+x.w,0);
- if(ssR!=null&&ssL!=null){let si=(ssR-ssL)/((ssR+ssL)/2)*100;if(prs.length>=2&&pW>0){const m=prs.reduce((q,x)=>q+x.lr*x.w,0)/pW,ra=Math.exp(m);si=200*(ra-1)/(ra+1)}const sh=si>0?'L':'R';
-  add('gSupport',null,si,Math.min(ssA.R.length,ssA.L.length),jpS(sh)+'脚で支える時間が短い','左右の脚に体重をのせる時間に差があり、'+jpS(sh)+'脚にしっかり体重をのせきれていません。痛みや不安をかばう歩き方や、'+jpS(sh)+'側のお尻・太ももの筋力不足で起こることがあります。')}
- for(const sd of ['R','L']){const o=gOp(sd),d=pool('drop',sd),l=pool('lean',sd),kn=pool('knee',sd);
-  if(d)add('gPelvis',sd,d.v,d.n,d.v>=0?jpS(sd)+'脚で立つと、'+jpS(o)+'の骨盤が下がる':jpS(sd)+'脚で立つと、'+jpS(o)+'の骨盤が上がる',d.v>=0?jpS(sd)+'側のお尻の横の筋肉（中殿筋）が、体を支えきれていない可能性があります。腰・股関節・膝への負担や、体の横揺れにつながりやすい歩き方です。':'骨盤を引き上げて脚を振り出している可能性があります。腰の横の筋肉に負担がかかりやすい歩き方です。');
-  if(l)add('gTrunk',sd,l.v,l.n,l.v>=0?jpS(sd)+'脚で立つと、上半身が'+jpS(sd)+'に傾く':jpS(sd)+'脚で立つと、上半身が'+jpS(o)+'に傾く',l.v>=0?'お尻の横の筋肉の代わりに、上半身を'+jpS(sd)+'に倒してバランスをとっている可能性があります。'+jpS(sd)+'脚の痛みをかばうときにも見られる歩き方です。':'片脚立ちのときに上半身が反対側へ流れ、腰の片側に負担がかかりやすい状態です。');
-  if(kn)add('gKnee',sd,kn.v,kn.n,kn.v>=0?jpS(sd)+'膝が内側に入る':jpS(sd)+'膝が外に開く（O脚傾向）',kn.v>=0?'着地のたびに膝の内側にねじれの負担がかかりやすい状態です。お尻の筋肉の弱さや、足のアーチ（土踏まず）のつぶれが関わることがあります。':'膝の内側に体重が集まりやすい歩き方です。膝の内側の痛みや変形につながりやすいポイントです。')}
+ const ssR=wm(ssA.R),ssL=wm(ssA.L),nR=ssA.R.reduce((q,x)=>q+x.n,0),nL=ssA.L.reduce((q,x)=>q+x.n,0);
+ const prs=[].concat(...ok.map(r=>r.pairs||[])).map(x=>({v:x.lr,w:x.w})),PR=prs.length>=2?gRob(prs,0.03):null;
+ if(ssR!=null&&ssL!=null){let si=(ssR-ssL)/((ssR+ssL)/2)*100,n=Math.min(nR,nL),se=99;let wild=false;if(PR){const ra=Math.exp(PR.v);si=200*(ra-1)/(ra+1);n=PR.n;se=100*PR.se;wild=PR.wild}const sh=si>0?'L':'R';
+  add('gSupport',null,si,n,se,jpS(sh)+'脚で支える時間が短い','左右の脚に体重をのせる時間に差があり、'+jpS(sh)+'脚にしっかり体重をのせきれていません。痛みや不安をかばう歩き方や、'+jpS(sh)+'側のお尻・太ももの筋力不足で起こることがあります。',wild)}
+ for(const sd of ['R','L']){const o=gOp(sd),d=gRob(items('drop',sd),0.6),l=gRob(items('lean',sd),0.6),kn=gRob(items('knee',sd),1);
+  if(d)add('gPelvis',sd,d.v,d.n,d.se,d.v>=0?jpS(sd)+'脚で立つと、'+jpS(o)+'の骨盤が下がる':jpS(sd)+'脚で立つと、'+jpS(o)+'の骨盤が上がる',d.v>=0?jpS(sd)+'側のお尻の横の筋肉（中殿筋）が、体を支えきれていない可能性があります。腰・股関節・膝への負担や、体の横揺れにつながりやすい歩き方です。':'骨盤を引き上げて脚を振り出している可能性があります。腰の横の筋肉に負担がかかりやすい歩き方です。',d.wild);
+  if(l)add('gTrunk',sd,l.v,l.n,l.se,l.v>=0?jpS(sd)+'脚で立つと、上半身が'+jpS(sd)+'に傾く':jpS(sd)+'脚で立つと、上半身が'+jpS(o)+'に傾く',l.v>=0?'お尻の横の筋肉の代わりに、上半身を'+jpS(sd)+'に倒してバランスをとっている可能性があります。'+jpS(sd)+'脚の痛みをかばうときにも見られる歩き方です。':'片脚立ちのときに上半身が反対側へ流れ、腰の片側に負担がかかりやすい状態です。',l.wild);
+  if(kn)add('gKnee',sd,kn.v,kn.n,kn.se,kn.v>=0?jpS(sd)+'膝が内側に入る':jpS(sd)+'膝が外に開く（O脚傾向）',kn.v>=0?'着地のたびに膝の内側にねじれの負担がかかりやすい状態です。お尻の筋肉の弱さや、足のアーチ（土踏まず）のつぶれが関わることがあります。':'膝の内側に体重が集まりやすい歩き方です。膝の内側の痛みや変形につながりやすいポイントです。',kn.wild)}
  rows.sort((a,b)=>GORDER.indexOf(a.key)-GORDER.indexOf(b.key)||(a.side==='R'?-1:1));
- const total=rows.length?Math.round(gMean(rows.map(r=>r.score))):null;
+ const sc=rows.filter(r=>r.st!=='na'),total=sc.length?Math.round(gMean(sc.map(r=>r.score))):null;
  const cads=ok.map(r=>r.cad).filter(v=>v!=null),wd=ok.map(r=>r.width).filter(v=>v!=null),swy=ok.map(r=>r.sway).filter(v=>v!=null);
- const th={};for(const sd of ['R','L']){const x=pool('thrust',sd);th[sd]=x?x.v:null}
- return {rows,total,thrust:th,findings:rows.filter(r=>r.st!=='ok').slice().sort((a,b)=>a.score-b.score),ss:{R:ssR,L:ssL},cad:cads.length?gMean(cads):null,width:wd.length?gMean(wd):null,sway:swy.length?gMean(swy):null,n:ok.length,steps:ok.reduce((s,r)=>s+r.steps,0)}}
-function gSum(G){return {total:G.total,cad:G.cad!=null?Math.round(G.cad):null,rows:G.rows.map(r=>({k:r.key,s:r.side,v:Math.round(r.val*10)/10,sc:r.score,st:r.st,d:r.dir})),n:G.n}}
+ const th={};for(const sd of ['R','L']){const x=gRob(items('thrust',sd),1);th[sd]=x?x.v:null}
+ return {rows,total,thrust:th,findings:rows.filter(r=>r.st!=='ok'&&r.st!=='na').slice().sort((a,b)=>a.score-b.score),low:rows.filter(r=>r.st==='na'),ss:{R:ssR,L:ssL},cad:cads.length?gMean(cads):null,width:wd.length?gMean(wd):null,sway:swy.length?gMean(swy):null,n:ok.length,steps:ok.reduce((s,r)=>s+r.steps,0)}}
+function gSum(G){return {total:G.total,cad:G.cad!=null?Math.round(G.cad):null,rows:G.rows.map(r=>({k:r.key,s:r.side,v:Math.round(r.val*10)/10,sc:r.score,st:r.st,d:r.dir,r:r.rel,e:r.se!=null&&r.se<50?Math.round(r.se*10)/10:null})),n:G.n}}
 
 /* 往復の動画：体の大きさの変化（近づく・離れる）と、正面を向いているかで、こちらへ歩く・向こうへ歩く部分に分ける */
 function gSplitPasses(cl){const n=cl.t.length,ar=cl.ar;if(n<10)return [];const dt=gMed(cl.t.slice(1).map((t,i)=>t-cl.t[i]))||1/30;
@@ -1737,10 +1751,10 @@ async function gLoadVideo(url){const v=document.createElement('video');v.muted=t
  try{await v.play();v.pause()}catch(e){}
  let dur=v.duration;if(!isFinite(dur)||!dur){v.currentTime=1e7;await gWait(v,'seeked',5000);dur=v.currentTime}
  return {v,dur}}
-async function gSeek(v,t){const fr='requestVideoFrameCallback' in v?new Promise(r=>v.requestVideoFrameCallback(()=>r())):null;v.currentTime=t;await gWait(v,'seeked',5000);if(fr)await Promise.race([fr,gSleep(60)])}
-function gPlayTo(v,t,snap){return new Promise((res,rej)=>{let done=false;const fin=(f,x)=>{if(done)return;done=true;clearTimeout(to);try{v.pause()}catch(e){}f(x)},to=setTimeout(()=>fin(rej,new Error('動画を再生できませんでした')),8000);
+async function gSeek(v,t){const fr='requestVideoFrameCallback' in v?new Promise(r=>v.requestVideoFrameCallback((n,m)=>r(m&&m.mediaTime!=null?m.mediaTime:null))):null;v.currentTime=t;await gWait(v,'seeked',5000);if(fr)return await Promise.race([fr,gSleep(60).then(()=>null)]);return null}
+function gPlayTo(v,t,snap){return new Promise((res,rej)=>{let done=false;const fin=(f,x)=>{if(done)return;done=true;clearTimeout(to);try{v.removeEventListener('ended',onEnd)}catch(e){}try{v.pause()}catch(e){}f(x)},to=setTimeout(()=>fin(rej,new Error('動画を再生できませんでした')),8000);
  const cb=(now,m)=>{if(done)return;if(m.mediaTime>=t-0.004||v.ended){if(snap){try{snap()}catch(e){}}fin(res,m.mediaTime)}else v.requestVideoFrameCallback(cb)};
- if(v.ended){fin(res,v.currentTime);return}v.requestVideoFrameCallback(cb);const pr=v.play();if(pr&&pr.catch)pr.catch(e=>fin(rej,e))})}
+ const onEnd=()=>fin(res,-1);if(v.ended){fin(res,-1);return}v.addEventListener('ended',onEnd);v.requestVideoFrameCallback(cb);const pr=v.play();if(pr&&pr.catch)pr.catch(e=>fin(rej,e))})}
 function gRunVideo(p,fn){const run=async()=>{try{p.setOptions({staticImageMode:false,smoothLandmarks:true})}catch(e){}try{p.reset()}catch(e){}
   const send=cv=>new Promise((res,rej)=>{let done=false;p.onResults(r=>{done=true;res(r)});p.send({image:cv}).catch(rej);setTimeout(()=>{if(!done)rej(new Error('解析に時間がかかりすぎました'))},40000)});
   try{return await fn(send)}finally{try{p.setOptions({modelComplexity:2,staticImageMode:true,smoothLandmarks:false})}catch(e){}try{p.reset()}catch(e){}}};
@@ -1751,27 +1765,33 @@ async function gExtract(k,file){const g=st.gc;if(!g)return;st.gbusy[k]={p:0,txt:
  try{const eng=ensureEngine();V=await gLoadVideo(url);const v=V.v,dur=V.dur;
   if(!(dur>1))throw new Error('動画が短すぎます。歩き始めから止まるまで（5〜6m）を撮ってください');
   const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)throw new Error('動画の大きさを読み取れませんでした');
-  const lim=k==='round'?30:15,win=Math.min(dur,lim),step=Math.max(1/30,win/(k==='round'?480:300)),sc=Math.min(1,720/Math.max(vw,vh)),cv=document.createElement('canvas');cv.width=Math.round(vw*sc);cv.height=Math.round(vh*sc);const cx=cv.getContext('2d');
+  const lim=k==='round'?30:15,win=Math.min(dur,lim),MAXF=k==='round'?1500:900,sc=Math.min(1,720/Math.max(vw,vh)),cv=document.createElement('canvas');cv.width=Math.round(vw*sc);cv.height=Math.round(vh*sc);const cx=cv.getContext('2d');let step=Math.max('requestVideoFrameCallback' in v?1/60:1/30,win/MAXF);
+  // 同じコマを2回読まないための目印（小さく縮めた画像の値）
+  const hc=document.createElement('canvas');hc.width=hc.height=24;const hx=hc.getContext('2d',{willReadFrequently:true});const hsh=()=>{hx.drawImage(cv,0,0,24,24);const d=hx.getImageData(0,0,24,24).data;let h=0;for(let q=0;q<d.length;q+=4)h=(Math.imul(h,31)+d[q]+d[q+1]*7+d[q+2]*13)>>>0;return h};
   if(st.engine!=='ready'){st.gbusy[k]={p:0,txt:'高精度AIモデルを準備しています（初回は約30MBを読み込みます）…'};gProg(k)}
   const veP=gVidStart(vw,vh,1/step);const p=await eng;VE=await veP;let times=[];for(let t=Math.min(0.03,step/2);t<win-0.02;t+=step)times.push(t);
-  const P=[],T=[],t0=performance.now(),F=window.__gForce||{},CAL=6,sk=[],inf=[];let mode=F.mode==='play'?'play':'seek',lite=false,note='';
+  const P=[],T=[],t0=performance.now(),F=window.__gForce||{},CAL=6,sk=[],inf=[];let mode=F.mode==='play'?'play':'seek',lite=false,note='',dups=0,lastH=null;
   const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};
   await gRunVideo(p,async send=>{let i=0;
    while(i<times.length){if(token.stop)throw new Error('__cancel');const ta=performance.now();let mt=times[i];
     let snapped=false;const snap=()=>{cx.drawImage(v,0,0,cv.width,cv.height);if(VE)VE.draw(v);snapped=true};
-    if(mode==='play'){try{mt=await gPlayTo(v,times[i],snap)}catch(e){mode='seek';snapped=false;await gSeek(v,times[i]);mt=times[i]}}else await gSeek(v,times[i]);
-    const tb=performance.now();if(!snapped)snap();const r=await send(cv);const tc=performance.now();if(VE)await VE.add(mt,step);
-    if(i<CAL){sk.push(tb-ta);inf.push(tc-tb)}
-    const lm=r&&r.poseLandmarks;P.push(GK.map(j=>{const q=lm&&lm[j];return q&&(q.visibility==null||q.visibility>=0.3)?[q.x,q.y]:null}));T.push(mt);i++;
+    let sought=false;if(mode==='play'){try{mt=await gPlayTo(v,times[i],snap)}catch(e){mode='seek';snapped=false;const m=await gSeek(v,times[i]);mt=m!=null?m:times[i];sought=true}}else{const m=await gSeek(v,times[i]);if(m!=null)mt=m;sought=true}
+    // 時刻は、実際に表示されたコマの時刻を使う。前と同じコマなら読み飛ばす（60コマで読んで、動画が30コマだったときなど）
+    const tb=performance.now();if(!snapped)snap();let dup=T.length>0&&mt<=T[T.length-1]+0.0005;if(sought){const h=hsh();if(h===lastH)dup=true;lastH=h}
+    if(!dup){const r=await send(cv);const tc=performance.now();if(VE)await VE.add(mt,step);
+     if(sk.length<CAL){sk.push(tb-ta);inf.push(tc-tb)}
+     const lm=r&&r.poseLandmarks;P.push(GK.map(j=>{const q=lm&&lm[j];return q&&(q.visibility==null||q.visibility>=0.3)?[q.x,q.y]:null}));T.push(mt)}else dups++;i++;
+    if(i<times.length&&mode==='seek'&&step<1/45&&dups>=2&&dups*2>=i&&!F.noAdapt){// 30コマ以下の動画：1/30秒ごとに読む
+     const last=times[i-1],ns=Math.max(1/30,win/MAXF);times=times.slice(0,i);for(let t=last+ns;t<win-0.02;t+=ns)times.push(t);step=ns}
     if(i===CAL&&i<times.length){// 端末の速さに合わせて、動画の読み方・AIの重さ・コマ数を決める
      const s1=med(sk),s2=med(inf);
      if(mode==='seek'&&s1>80&&'requestVideoFrameCallback' in v&&!F.noAdapt){mode='play';note='動画を順番に読み込む方法に切り替えました'}
      if((s2>200&&!F.noAdapt)||F.lite){lite=true;try{p.setOptions({modelComplexity:1})}catch(e){lite=false}}
      const per=(mode==='play'?Math.max(40,step*1000)+30:s1)+(lite?s2*0.45:s2);
-     if(per*(times.length-i)/1000>150&&step<1/15&&!F.noAdapt){const last=times[i-1],ns=Math.min(1/15,Math.max(step,(win-last)/(150000/per)));times=times.slice(0,i);for(let t=last+ns;t<win-0.02;t+=ns)times.push(t)}}
+     if(per*(times.length-i)/1000>150&&step<1/24&&!F.noAdapt){const last=times[i-1],ns=Math.min(1/24,Math.max(step,(win-last)/(150000/per)));times=times.slice(0,i);for(let t=last+ns;t<win-0.02;t+=ns)times.push(t);step=ns}}
     const el=(performance.now()-t0)/1000,rem=el/i*(times.length-i);
     st.gbusy[k]={p:i/times.length,txt:'AIが歩き方を解析しています… '+Math.round(i/times.length*100)+'%'+(i>CAL+2?'（あと約'+Math.max(1,Math.round(rem))+'秒）':'')+(lite&&i>CAL?' ・この端末に合わせて軽めの解析にしています':'')};gProg(k)}});
-  if(window.__gStat)window.__gStat({mode,lite,frames:times.length,seek:med(sk),infer:med(inf),total:(performance.now()-t0)/1000,note});
+  if(window.__gStat)window.__gStat({mode,lite,frames:times.length,used:T.length,dups,step,seek:med(sk),infer:med(inf),total:(performance.now()-t0)/1000,note});
   if(!P.some(fr=>fr[GI[23]]&&fr[GI[24]]))throw new Error('人の体を見つけられませんでした。明るい場所で、全身が写るように撮ってください');
   const un=gUnpackClip(gPackClip({v:k,ar:vw/vh,t:T,P}));un.url=url;un.vw=vw;un.vh=vh;un.cut=dur>lim+0.5;if(VE){st.gbusy[k]={p:1,txt:'動画をまとめています…'};gProg(k);un.venc=await VE.done();VE=null}
   const r=gAnalyze(k,un);un.face=r.face;if(un.cut)r.warn.push('動画が長いため、はじめの'+lim+'秒だけを分析しました。');
@@ -1975,7 +1995,7 @@ function gDefaultComment(G){const top=G.findings.slice(0,2).map(r=>'「'+r.dir+'
 /* --- 画面：撮影 --- */
 const GTIPS={round:['スマホは三脚で固定し、縦向き・腰の高さ（床から約90cm）で、歩く道のまっすぐ正面に置く','カメラの約1.5m手前から2〜3m先までを、ふだんの速さで2往復してもらう（向きを変えるところはゆっくりでかまいません）','往復の中から「こちらへ歩く」「向こうへ歩く」部分をアプリが自動で見つけて分析します','距離が短いほど1回の歩数が少ないため、往復の回数を増やすと精度が上がります（目安：合計8歩以上）','いちばん近づいたときも、頭からつま先まで写るようにしてください'],
  front:['スマホは三脚で固定し、縦向き・腰の高さ（床から約90cm）で、歩く道のまっすぐ正面に置く','カメラから5〜6m離れたところから、カメラに向かってふだんどおりの速さで歩いてもらう','頭からつま先まで写る所（カメラの約1.5m手前）で止まってもらう。向きを変えるところは撮らない','膝や足首の形がわかる服装がおすすめ（ズボンのすそを上げる・はだしか靴下）','毎回同じ場所・同じ距離で撮ると、前回と比べやすくなります'],
- back:['カメラの置き方は「前から」と同じ（三脚・縦向き・腰の高さ・歩く道のまっすぐ正面）','カメラの約1.5m手前から、カメラに背を向けて5〜6m先まで、ふだんどおりの速さで歩いてもらう','後ろからは、骨盤の落ち込みや上半身の横揺れが特によく見えます','歩き終わって振り返るところは撮らなくてかまいません','カメラの設定が4K・60コマのときは解析に時間がかかります（1080p・30コマがおすすめ）']};
+ back:['カメラの置き方は「前から」と同じ（三脚・縦向き・腰の高さ・歩く道のまっすぐ正面）','カメラの約1.5m手前から、カメラに背を向けて5〜6m先まで、ふだんどおりの速さで歩いてもらう','後ろからは、骨盤の落ち込みや上半身の横揺れが特によく見えます','歩き終わって振り返るところは撮らなくてかまいません','撮影はアプリ内の「撮影」がおすすめです（1080p・60コマで、足が着く瞬間をとらえやすくなります）']};
 function gGuideSVG(k){if(k==='round')return '<svg viewBox="0 0 160 240" class="gsvg" aria-hidden="true"><rect x="8" y="8" width="144" height="224" rx="14" fill="none" stroke="var(--line)" stroke-width="2"/><path d="M46 196 L114 196 L98 96 L62 96 Z" fill="var(--soft)" stroke="var(--line)"/><line x1="80" y1="96" x2="80" y2="196" stroke="var(--gd)" stroke-dasharray="4 4"/><text x="80" y="86" font-size="11" text-anchor="middle" fill="var(--mut)">2〜3m先で折り返す</text><g transform="translate(80 140)" fill="var(--g2)"><circle cx="0" cy="-26" r="6"/><path d="M-7 -18 h14 l2 22 h-18z"/><path d="M-6 4 l-3 20 h5 l3 -16 l3 16 h5 l-3 -20z"/></g><path d="M62 118 L62 172 M56 164 L62 174 L68 164 M98 172 L98 118 M92 126 L98 116 L104 126" stroke="var(--gd)" stroke-width="3" fill="none" stroke-linecap="round"/><g transform="translate(80 212)"><rect x="-9" y="-14" width="18" height="12" rx="2" fill="var(--g)"/><circle cx="0" cy="-8" r="3" fill="var(--soft)"/><path d="M0 -2 L-10 14 M0 -2 L10 14 M0 -2 L0 14" stroke="var(--mut)" stroke-width="2"/></g><text x="80" y="190" font-size="10" text-anchor="middle" fill="var(--mut)">約1.5m手前で折り返す</text></svg>';const up=k==='back';
  return '<svg viewBox="0 0 160 240" class="gsvg" aria-hidden="true"><rect x="8" y="8" width="144" height="224" rx="14" fill="none" stroke="var(--line)" stroke-width="2"/>'+
  '<path d="M40 196 L120 196 L94 62 L66 62 Z" fill="var(--soft)" stroke="var(--line)"/><line x1="80" y1="62" x2="80" y2="196" stroke="var(--gd)" stroke-dasharray="4 4"/>'+
@@ -2022,13 +2042,13 @@ const gUnit=k=>GSPEC[k].unit;
 const gFmt=r=>f1(Math.abs(r.val))+gUnit(r.key);
 function gCmp(){const g=st.gc,list=(st.gaitList||[]).filter(s=>s.id!==g.id&&s.sum);if(!list.length)return null;let s=st.gcmpId?list.find(x=>x.id===st.gcmpId):null;
  if(!s)s=list.filter(x=>String(x.date)<String(g.date)).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]||null;if(s)st.gcmpId=s.id;return s}
-function gTopTxt(sm){if(!sm||!sm.rows)return '';const w=sm.rows.filter(r=>r.st&&r.st!=='ok').sort((a,b)=>a.sc-b.sc).slice(0,2);return w.length?w.map(r=>r.d).join('・'):'大きな左右差なし'}
+function gTopTxt(sm){if(!sm||!sm.rows)return '';const w=sm.rows.filter(r=>r.st&&r.st!=='ok'&&r.st!=='na').sort((a,b)=>a.sc-b.sc).slice(0,2);return w.length?w.map(r=>r.d).join('・'):'大きな左右差なし'}
 function vGaitRes(){const g=st.gc,rs=GALL.map(o=>g.res[o.k]).filter(Boolean),G=gCombine(rs);st.gG=G;if(g.comment==null)g.comment=gDefaultComment(G);
  const okK=GALL.filter(o=>g.res[o.k]&&g.res[o.k].ok).map(o=>o.k);if(!okK.includes(st.gpk))st.gpk=okK[0]||null;
  const pv=gCmp(),ps=pv&&pv.sum,others=(st.gaitList||[]).filter(s=>s.id!==g.id&&s.sum);
  const grp=[['gSupport','片脚の支え'],['gPelvis','骨盤'],['gTrunk','上半身'],['gKnee','膝']];
- const tsc=key=>{const a=G.rows.filter(r=>r.key===key).map(r=>r.score);return a.length?Math.round(gMean(a)):null};
- const ptsc=key=>{if(!ps||!ps.rows)return null;const a=ps.rows.filter(r=>r.k===key).map(r=>r.sc);return a.length?Math.round(gMean(a)):null};
+ const tsc=key=>{const a=G.rows.filter(r=>r.key===key&&r.st!=='na').map(r=>r.score);return a.length?Math.round(gMean(a)):null};
+ const ptsc=key=>{if(!ps||!ps.rows)return null;const a=ps.rows.filter(r=>r.k===key&&r.st!=='na').map(r=>r.sc);return a.length?Math.round(gMean(a)):null};
  const tiles=grp.map(([k,l])=>'<div class="tile"><small>'+l+'</small><b class="n s-'+band(tsc(k))+'">'+(tsc(k)!=null?tsc(k):'—')+'</b>'+delta(tsc(k),ptsc(k))+'</div>').join('');
  const row=(k,sd)=>G.rows.find(r=>r.key===k&&r.side===sd);
  const cell=(r,txt)=>r?'<td class="r n s-'+r.st+'">'+txt+'</td>':'<td class="r mut">—</td>';
@@ -2041,7 +2061,7 @@ function vGaitRes(){const g=st.gc,rs=GALL.map(o=>g.res[o.k]).filter(Boolean),G=g
   (G.thrust&&(G.thrust.R!=null||G.thrust.L!=null)?'<div><small>着地から体重をのせるまでの膝の横ぶれ</small><b class="n" style="font-size:16px">'+['R','L'].map(sd=>G.thrust[sd]==null?'':jpS(sd)+' '+(Math.abs(G.thrust[sd])<0.5?'ほぼなし':(G.thrust[sd]>0?'内へ':'外へ')+f1(Math.abs(G.thrust[sd]))+'°')).filter(Boolean).join('／')+'</b><small>健康な人の平均は外へ約1°。外へ大きくぶれる（スラスト）と、膝の内側に負担がかかりやすくなります</small></div>':'')+
   (G.width!=null?'<div><small>足を置く幅（両足の横の間隔）</small><b class="n">腰幅の'+G.width.toFixed(1)+'</b> 倍<small>広いほど、バランスをとるために足を開いて歩いています</small></div>':'')+
   (G.sway!=null?'<div><small>体（腰）の横揺れ</small><b class="n">腰幅の'+Math.round(G.sway*100)+'</b> %<small>大きいほど、左右に揺れながら歩いています</small></div>':'')+'</div>';
- const cmpRows=ps&&ps.rows?G.rows.map(r=>{const p=ps.rows.find(q=>q.k===r.key&&(q.s||null)===(r.side||null));if(!p)return '';const d=Math.abs(r.val)-Math.abs(p.v);const t=Math.abs(d)<0.5?'<span class="mut">変化なし</span>':d<0?'<span class="b-ok">改善 '+f1(-d)+gUnit(r.key)+'</span>':'<span class="b-ng">悪化 '+f1(d)+gUnit(r.key)+'</span>';return '<tr><td>'+esc(r.label)+'</td><td class="r n">'+f1(Math.abs(p.v))+gUnit(r.key)+'</td><td class="r n">'+gFmt(r)+'</td><td class="r">'+t+'</td></tr>'}).join(''):'';
+ const cmpRows=ps&&ps.rows?G.rows.map(r=>{const p=ps.rows.find(q=>q.k===r.key&&(q.s||null)===(r.side||null));if(!p)return '';const d=Math.abs(r.val)-Math.abs(p.v),lim=Math.max(0.5,p.e!=null&&r.se!=null&&r.se<50?1.96*Math.sqrt(r.se*r.se+p.e*p.e):0);const t=r.st==='na'||p.st==='na'?'<span class="mut">参考値（信頼度が低い）</span>':Math.abs(d)<lim?'<span class="mut">変化なし'+(lim>0.5?'（誤差の範囲）':'')+'</span>':d<0?'<span class="b-ok">改善 '+f1(-d)+gUnit(r.key)+'</span>':'<span class="b-ng">悪化 '+f1(d)+gUnit(r.key)+'</span>';return '<tr><td>'+esc(r.label)+'</td><td class="r n">'+f1(Math.abs(p.v))+gUnit(r.key)+'</td><td class="r n">'+gFmt(r)+'</td><td class="r">'+t+'</td></tr>'}).join(''):'';
  const keys=okK.map(k=>['R','L'].map(sd=>'<figure><canvas class="gkey" data-k="'+k+'" data-sd="'+sd+'" aria-label="'+GVL[k]+'・'+jpS(sd)+'脚で立った瞬間"></canvas><figcaption><b>'+jpS(sd)+'脚で立った瞬間</b>（'+GVL[k]+'）</figcaption></figure>').join('')).join('');
  return '<div class="wrap"><div class="crumb"><button class="back" data-act="'+(g.fromHistory?'toPatient':'gToCapture')+'">'+(g.fromHistory?'← 記録の一覧':'← 動画に戻る')+'</button><b>'+esc(st.patient.name)+' さん</b><span class="mut">'+fmtDT(g.date)+'</span></div>'+
  '<h1>歩行分析の結果</h1>'+(G.n<2?'<div class="warn">'+(G.n?'1方向の動画で計算しています。前から・後ろからの2本がそろうと精度が上がります。':'分析できた動画がありません。動画を撮り直してください。')+'</div>':'')+
@@ -2050,13 +2070,13 @@ function vGaitRes(){const g=st.gc,rs=GALL.map(o=>g.res[o.k]).filter(Boolean),G=g
  '<div class="card scores"><div class="gauge">'+gauge(G.total)+'<div class="gl"><small>歩行スコア</small><b class="n">'+(G.total!=null?G.total:'—')+'</b><span>点 / 100</span>'+delta(G.total,ps&&ps.total)+'</div></div><div class="tiles t4">'+tiles+'</div></div>'+
  (st.gpk?'<div class="card"><h2>歩き方の再生</h2>'+(okK.length>1?'<div class="gclips">'+okK.map(k=>'<button class="btn'+(st.gpk===k?' on':'')+'" data-act="gClip" data-k="'+k+'">'+GVL[k]+'</button>').join('')+'</div>':'')+(pv?'<div class="gclips"><button class="btn'+(st.gghost?' on':'')+'" data-act="gGhost" aria-pressed="'+(!!st.gghost)+'">'+(st.gghost?'✓ ':'')+'前回（'+fmtDate(pv.date)+'）の歩き方を重ねる</button></div>':'')+(st.gghost&&pv?'<div class="gparts" role="radiogroup" aria-label="比べるところ"><span>比べるところ</span>'+[['all','全身'],['pelvis','骨盤'],['trunk','上半身'],['knee','膝']].map(q=>'<button type="button" role="radio" aria-checked="'+((st.gpart||'all')===q[0])+'" class="btn'+((st.gpart||'all')===q[0]?' on':'')+'" data-act="gPart" data-p="'+q[0]+'">'+q[1]+'</button>').join('')+'</div>':'')+'<div id="gp_res"></div>'+(st.gghost&&pv?'<div class="gghostv" id="gGv"></div><p class="note" id="gGhostNote"><b style="color:#8f6fff">紫＝前回（'+fmtDate(pv.date)+'）</b>、色つき＝今回。着地のタイミングと体の大きさをそろえて重ねています。「比べるところ」で骨盤・上半身・膝だけを太く表示できます。コマ送りで片脚立ちの瞬間に合わせると比べやすくなります。</p>':'')+'<p class="note">線の色：<b class="gR">オレンジ＝右</b>・<b class="gL">青＝左</b>。足元の丸が塗りつぶされているときが、その足で体重を支えている瞬間です。ゆっくり再生やコマ送りで確認できます。</p></div>':'')+
  (keys?'<div class="card"><h2>片脚で立った瞬間</h2><div class="gkeys">'+keys+'</div><p class="note">金の線＝骨盤、緑の線＝上半身。白い点線は、両足が地面についているときの位置（その人の基準）です。</p></div>':'')+
- '<div class="grid2"><div class="card"><h2>気になったポイント</h2>'+(G.findings.length?'<ol class="finds">'+G.findings.map(r=>'<li class="b-'+r.st+'"><b>'+esc(r.dir)+'<span class="n">'+gFmt(r)+'</span></b><p>'+esc(r.tip)+'</p></li>').join('')+'</ol>':'<p>大きな左右差やくずれは見られませんでした。</p>')+
+ '<div class="grid2"><div class="card"><h2>気になったポイント</h2>'+(G.findings.length?'<ol class="finds">'+G.findings.map(r=>'<li class="b-'+r.st+'"><b>'+esc(r.dir)+'<span class="n">'+gFmt(r)+'</span></b><p>'+esc(r.tip)+'</p></li>').join('')+'</ol>':'<p>大きな左右差やくずれは見られませんでした。</p>')+(G.low.length?'<p class="note">信頼度が低く判定しなかった項目：'+G.low.map(r=>esc(r.label)).join('、')+'</p>':'')+
  '<h3><label for="gcomment">先生からのコメント</label></h3><textarea id="gcomment" rows="6">'+esc(g.comment)+'</textarea><p class="note">LINE用の文章にもこのコメントが入ります。自由に書き換えてください。</p></div>'+
  '<div class="card"><h2>左右の比べ</h2>'+lr+info+'</div></div>'+
  (okK.length?'<div class="card"><h2>着地のリズムと、骨盤・上半身の動き</h2>'+okK.map(k=>'<div class="gdia"><h3>'+GVL[k]+'</h3>'+gDiagram(k)+'</div>').join('')+'<p class="note">上の帯が足の着地している時間です。グラフの色の帯は片脚で立っている時間（オレンジ＝右脚、青＝左脚）。片脚で立ったときに線が大きく動くほど、骨盤や上半身がぶれています。</p></div>':'')+
  gCareCard(g,G)+
- '<div class="card"><h2>測定項目の詳細</h2><ul class="mlist">'+G.rows.map(r=>'<li><div><small>'+esc(r.label)+'</small><b>'+(r.st==='ok'?'<span class="mut">わずかに</span>':'')+esc(r.dir)+'</b><small>'+r.n+'回分の平均</small></div><div class="mv"><span class="n">'+gFmt(r)+'</span><span class="badge b-'+r.st+'">'+STL[r.st]+'</span></div></li>').join('')+'</ul>'+
- '<p class="note">スコアは動画から計算した独自の指標で、医学的な診断ではありません。歩く速さ・靴・撮影の角度でも数値は変わるため、毎回同じ条件で撮影すると比較しやすくなります。カメラから遠いところの数値は誤差が大きくなります。</p></div>'+
+ '<div class="card"><h2>測定項目の詳細</h2><ul class="mlist">'+G.rows.map(r=>'<li><div><small>'+esc(r.label)+'</small><b>'+(r.st==='ok'?'<span class="mut">わずかに</span>':r.st==='na'?'<span class="mut">参考：</span>':'')+esc(r.dir)+'</b><small>'+r.n+'回分・信頼度 '+(GREL[r.rel]||'—')+(r.st==='na'?'（ばらつきが大きいか歩数が少ないため、判定していません）':'')+'</small></div><div class="mv"><span class="n">'+gFmt(r)+'</span><span class="badge b-'+r.st+'">'+STL[r.st]+'</span></div></li>').join('')+'</ul>'+
+ ''+(G.low.length?'<p class="note">信頼度は、1歩ごとの値のばらつきと歩数から出しています。「低」の項目は判定とスコアに入れていません。カメラに近い範囲（1.5〜4.5m）を往復して歩数を増やすと、信頼度が上がります。</p>':'')+'<p class="note">スコアは動画から計算した独自の指標で、医学的な診断ではありません。歩く速さ・靴・撮影の角度でも数値は変わるため、毎回同じ条件で撮影すると比較しやすくなります。カメラから遠いところの数値は誤差が大きくなります。</p></div>'+
  gRefCard()+
  '<div class="card"><h2>前回との比較</h2>'+(others.length?'<label class="hrow"><span>比較する記録</span><select id="gcmpSel" style="width:auto">'+others.map(s=>'<option value="'+esc(s.id)+'"'+(pv&&pv.id===s.id?' selected':'')+'>'+fmtDT(s.date)+'（'+(s.sum.total!=null?s.sum.total:'-')+'点）</option>').join('')+'</select></label>'+
   (ps?'<div class="gcmpplay" id="gcmpPlay">'+(st.gcmpShow===pv.id?'<p class="mut">読み込み中…</p>':'<button class="btn" data-act="gCmpPlay">前回と今回の歩き方を並べて再生</button>')+'</div><table><thead><tr><th>項目</th><th class="r">前回</th><th class="r">今回</th><th class="r">変化</th></tr></thead><tbody><tr><td><b>歩行スコア</b></td><td class="r n">'+(ps.total!=null?ps.total:'-')+'</td><td class="r n">'+(G.total!=null?G.total:'-')+'</td><td class="r">'+(G.total!=null&&ps.total!=null?((G.total-ps.total>=0?'+':'')+(G.total-ps.total)+'点'):'')+'</td></tr>'+cmpRows+'</tbody></table>'+gWorse(g,G,pv):'')
@@ -2077,7 +2097,7 @@ async function gCmpMount(){const box=$('#gcmpPlay'),g=st.gc,id=st.gcmpShow;if(!b
  box.insertAdjacentHTML('beforeend','<h3 style="margin-top:14px">片脚で立った瞬間を前回と比べる</h3><div class="gkeys g4">'+['R','L'].map(sd=>'<figure><canvas class="gkp" data-w="p" data-sd="'+sd+'"></canvas><figcaption><b>前回</b>・'+jpS(sd)+'脚で立った瞬間</figcaption></figure><figure><canvas class="gkp" data-w="n" data-sd="'+sd+'"></canvas><figcaption><b>今回</b>・'+jpS(sd)+'脚で立った瞬間</figcaption></figure>').join('')+'</div><p class="note">どちらも骨格だけで、同じ大きさにそろえています。金の線＝骨盤、緑の線＝上半身、白い点線＝その人の基準。</p>');
  $$('canvas.gkp',box).forEach(cv=>{gDrawKey(cv,k,cv.dataset.sd,{g:cv.dataset.w==='p'?pv:g,photo:false}).catch(()=>{})})}
 function gDemoSend(){const g=st.gc;if(!isDemo()||!CL.sb||st.demoShare===false||!g||g.sent)return;const G=st.gG;if(!G||!G.n)return;g.sent=true;
- try{const clips={};GALL.forEach(o=>{const c=g.clips[o.k];if(c&&g.res[o.k]&&g.res[o.k].ok)clips[o.k]=gPackClip(c)});let data={kind:'gait',ver:1,sum:gSum(G),clips};if(JSON.stringify(data).length>190000)data={kind:'gait',ver:1,sum:gSum(G)};CL.sb.from('demo_measurements').insert({data}).then(()=>{},()=>{})}catch(e){}}
+ try{const clips={};GALL.forEach(o=>{const c=g.clips[o.k];if(c&&g.res[o.k]&&g.res[o.k].ok)clips[o.k]=gPackClip(c)});gFitClips(clips,170000);let data={kind:'gait',ver:1,sum:gSum(G),clips};if(JSON.stringify(data).length>190000)data={kind:'gait',ver:1,sum:gSum(G)};CL.sb.from('demo_measurements').insert({data}).then(()=>{},()=>{})}catch(e){}}
 async function gMountRes(){const g=st.gc,el=$('#gp_res');if(!st.gpk||!el)return;let gh=null;const pv=st.gghost?gCmp():null;
  if(pv){try{const o=await gCmpLoad(pv.id);gh=gGhostFrom(o);if(!Object.keys(gh).length){gh=null;const n=$('#gGhostNote');if(n)n.textContent='前回の記録から、重ねられる歩き方を見つけられませんでした。'}}catch(e){toast('前回の記録を読み込めませんでした')}}
  if(!document.body.contains(el))return;gMountPlayer(el,g.clips[st.gpk],g.res[st.gpk],gh?{ghost:gh,gv:$('#gGv')}:{})}
@@ -2085,7 +2105,9 @@ function afterGaitRes(){const g=st.gc;gDemoSend();if(st.gpk){gMountPlayer($('#gp
  $$('canvas.gkey').forEach(cv=>{gDrawKey(cv,cv.dataset.k,cv.dataset.sd).catch(()=>{})});
  const bm=$('#bmap');if(bm&&st.gC){const W=bm.parentElement.clientWidth,H=Math.round(W*336/360),ctx=fitCanvas(bm,W,H);drawBodyMap(ctx,W,H,st.gC,cssv('--bg').toLowerCase()==='#0f1613')}}
 function gMarkDirty(){const g=st.gc;if(g&&g.saved&&!g.dirty){g.dirty=true;const b=$('#gSaveBtn');if(b){b.disabled=false;b.textContent='変更を保存'}}}
-function gPack(g,G){const clips={};GALL.forEach(o=>{const c=g.clips[o.k];if(c&&g.res[o.k]&&g.res[o.k].ok)clips[o.k]=gPackClip(c)});const p=st.patient||{};
+function gThin(pc,maxF){const n=pc.t.length;if(n<=maxF)return pc;const f=Math.ceil(n/maxF),K=GK.length*2,p=[],t=[];for(let i=0;i<n;i+=f){t.push(pc.t[i]);for(let j=0;j<K;j++)p.push(pc.p[i*K+j])}return Object.assign({},pc,{p,t})}
+function gFitClips(clips,lim){const js=JSON.stringify(clips).length;if(js>lim)for(const k in clips)clips[k]=gThin(clips[k],Math.max(60,Math.floor(clips[k].t.length*lim/js)));return clips}
+function gPack(g,G){const clips={};GALL.forEach(o=>{const c=g.clips[o.k];if(c&&g.res[o.k]&&g.res[o.k].ok)clips[o.k]=gPackClip(c)});gFitClips(clips,350000);const p=st.patient||{};
  return {ver:1,date:g.date,ageBand:p.ageBand||null,sex:p.sex||null,height:p.height||null,comment:g.comment||'',care:g.care||null,clips,sum:gSum(G)}}
 async function gSave(){const g=st.gc,p=st.patient;if(!g||!p||!p.id)return;const G=gCombine(GALL.map(o=>g.res[o.k]).filter(Boolean));if(!G.n){toast('分析できた動画がありません');return}
  const b=$('#gSaveBtn');if(b){b.disabled=true;b.textContent='保存中…'}
@@ -2128,9 +2150,9 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='gcomment'&&st.
 
 /* --- 歩行分析レポート（画像・PDF・印刷・共有） --- */
 async function gMakeReport(withPhoto){const g=st.gc,G=st.gG||gCombine(GALL.map(o=>g.res[o.k]).filter(Boolean)),pv=gCmp(),ps=pv&&pv.sum,name=st.patient&&st.patient.id?st.patient.name:'',W=1080,M=48;
- const C=Object.assign({paper:'#f7f3ea',card:'#fffdf8',g:'#1f4436',g2:'#2f6a54',gold:'#a8843f',gl:'#d3b06c',ink:'#1b2420',mut:'#5f675f',line:'#e2dac8',ok:'#2f7a5a',wn:'#a8650f',ng:'#b23b27'},(THEME&&THEME.report)||{});
+ const C=Object.assign({paper:'#f7f3ea',card:'#fffdf8',g:'#1f4436',g2:'#2f6a54',gold:'#a8843f',gl:'#d3b06c',ink:'#1b2420',mut:'#5f675f',line:'#e2dac8',ok:'#2f7a5a',wn:'#a8650f',ng:'#b23b27',na:'#8b918a'},(THEME&&THEME.report)||{});
  const CC=gCareFrom(G),sel=gCareSel(g,CC);
- const txt=(PROFILE.name||'')+(PROFILE.tagline||'')+(PROFILE.addr||'')+(PROFILE.tel||'')+'TEL歩行分析レポート様歩行スコア片脚の支え骨盤上半身膝点前回比片脚で立った瞬間右左脚前から後ろから往復気になったポイント左右の比べ立つとき支える時間反対側の落ち込み横への傾き向き内側外側秒歩くリズム歩/分同年代日常の平均先生からのコメント負担がかかりやすい筋肉推定縮こまって働きにくくなりやすい出やすい不調傾向おすすめのセルフケア生活のポイント との比較※本レポートは動画から計算した歩行評価の参考値で、医学的な診断ではありません。0123456789.°%（）・→'+name+(g.comment||'')+G.rows.map(r=>r.dir+r.tip+r.label).join('')+Object.values(MUS).map(m=>m[0]).join('')+Object.values(EX).map(e=>e.join('')).join('')+Object.values(LIFE).map(e=>e.join('')).join('');
+ const txt=(PROFILE.name||'')+(PROFILE.tagline||'')+(PROFILE.addr||'')+(PROFILE.tel||'')+'TEL歩行分析レポート様歩行スコア片脚の支え骨盤上半身膝点前回比片脚で立った瞬間右左脚前から後ろから往復気になったポイント左右の比べ立つとき支える時間反対側の落ち込み横への傾き向き内側外側秒歩くリズム歩/分同年代日常の平均先生からのコメント負担がかかりやすい筋肉推定縮こまって働きにくくなりやすい出やすい不調傾向おすすめのセルフケア生活のポイント との比較※本レポートは動画から計算した歩行評価の参考値で、医学的な診断ではありません。灰色の数値は信頼度が低いため判定に入れていません0123456789.°%（）・→'+name+(g.comment||'')+G.rows.map(r=>r.dir+r.tip+r.label).join('')+Object.values(MUS).map(m=>m[0]).join('')+Object.values(EX).map(e=>e.join('')).join('')+Object.values(LIFE).map(e=>e.join('')).join('');
  try{await Promise.all(['400','500','700'].map(w=>document.fonts.load(w+' 24px "Zen Kaku Gothic New"',txt)).concat(document.fonts.load('700 24px "Inter Tight"','0123456789+-')))}catch(e){}
  const cv=document.createElement('canvas');cv.width=W;cv.height=9000;const x=cv.getContext('2d');
  const F=(w,sz,fam)=>x.font=w+' '+sz+'px '+(fam==='n'?'"Inter Tight",':'')+'"Zen Kaku Gothic New",sans-serif';
@@ -2143,7 +2165,7 @@ async function gMakeReport(withPhoto){const g=st.gc,G=st.gG||gCombine(GALL.map(o
  card(300);const gc=[M+150,y+150],R=104;x.lineWidth=22;x.strokeStyle='#ece5d4';x.beginPath();x.arc(gc[0],gc[1],R,0,7);x.stroke();
  if(G.total!=null){x.strokeStyle=col(G.total);x.lineCap='round';x.beginPath();x.arc(gc[0],gc[1],R,-Math.PI/2,-Math.PI/2+Math.PI*2*G.total/100);x.stroke();x.lineCap='butt'}
  x.textAlign='center';F(500,22);x.fillStyle=C.mut;x.fillText('歩行スコア',gc[0],gc[1]-42);F(700,84,'n');x.fillStyle=C.ink;x.fillText(G.total!=null?G.total:'—',gc[0],gc[1]+34);F(500,22);x.fillStyle=C.mut;x.fillText('点 / 100',gc[0],gc[1]+70);
- const grp=[['gSupport','片脚の支え'],['gPelvis','骨盤'],['gTrunk','上半身'],['gKnee','膝']],tsc=k=>{const a=G.rows.filter(r=>r.key===k).map(r=>r.score);return a.length?Math.round(gMean(a)):null},ptsc=k=>{if(!ps||!ps.rows)return null;const a=ps.rows.filter(r=>r.k===k).map(r=>r.sc);return a.length?Math.round(gMean(a)):null};
+ const grp=[['gSupport','片脚の支え'],['gPelvis','骨盤'],['gTrunk','上半身'],['gKnee','膝']],tsc=k=>{const a=G.rows.filter(r=>r.key===k&&r.st!=='na').map(r=>r.score);return a.length?Math.round(gMean(a)):null},ptsc=k=>{if(!ps||!ps.rows)return null;const a=ps.rows.filter(r=>r.k===k&&r.st!=='na').map(r=>r.sc);return a.length?Math.round(gMean(a)):null};
  const tx0=M+330,tw=(W-M-24-tx0-16)/2,th=118;
  grp.forEach((gr,i)=>{const tx=tx0+(i%2)*(tw+16),ty=y+24+Math.floor(i/2)*(th+16),v=tsc(gr[0]),pvv=ptsc(gr[0]);x.fillStyle=C.paper;rr(x,tx,ty,tw,th,16);x.fill();x.textAlign='left';F(500,22);x.fillStyle=C.mut;x.fillText(gr[1],tx+18,ty+36);
   F(700,52,'n');x.fillStyle=col(v);x.fillText(v!=null?v:'—',tx+18,ty+96);if(v!=null&&pvv!=null){const d=v-pvv;F(500,20);x.fillStyle=d>0?C.ok:d<0?C.ng:C.mut;x.fillText('前回比 '+(d>0?'+':'')+d,tx+110,ty+94)}});
@@ -2168,6 +2190,7 @@ async function gMakeReport(withPhoto){const g=st.gc,G=st.gG||gCombine(GALL.map(o
  const rh=64,tbh=56+lines.length*rh;card(tbh);F(500,22);x.fillStyle=C.mut;x.fillText('項目',M+24,y+38);x.textAlign='right';x.fillText('右脚で立つとき',W-M-250,y+38);x.fillText('左脚で立つとき',W-M-24,y+38);x.textAlign='left';
  lines.forEach((ln,i)=>{const yy=y+56+i*rh;x.strokeStyle=C.line;x.lineWidth=1.5;x.beginPath();x.moveTo(M+20,yy);x.lineTo(W-M-20,yy);x.stroke();F(500,24);x.fillStyle=C.ink;x.fillText(ln[0],M+24,yy+42);
   x.textAlign='right';['R','L'].forEach((sd,j)=>{const stt=ln[2](sd);F(700,26,'n');x.fillStyle=stt&&stt!=='ok'?C[stt]:C.ink;x.fillText(ln[1](sd),j?W-M-24:W-M-250,yy+42)});x.textAlign='left'});y+=tbh+30;
+ if(G.low.length){F(400,20);x.fillStyle=C.mut;wrapT('灰色の数値は信頼度が低いため判定に入れていません（1歩ごとのばらつきが大きいか、歩数が少ないため）。',W-2*M).forEach(l=>{x.fillText(l,M,y);y+=28});y+=12}
  const ref=gCadRef();if(G.cad!=null){F(500,24);x.fillStyle=C.ink;wrapT('歩くリズム：約'+Math.round(G.cad)+'歩/分'+(ref?'（'+gCadCmp(G.cad)+'）':''),W-2*M).forEach(l=>{y+=36;x.fillText(l,M,y)});y+=20}
  y+=40;
  // 筋肉・セルフケア
@@ -2327,7 +2350,7 @@ function pWorse(c,A,pv,PA){const items=[];A.rows.forEach(r=>{const p=PA.rows.fin
  const drop=(PA.sc.total!=null&&A.sc.total!=null)?PA.sc.total-A.sc.total:0;return wCard('p',items,wPostureCond(c,pv),pv.date,drop)}
 function gWorse(g,G,pv){const ps=pv&&pv.sum;if(!ps||!ps.rows)return '';const items=[];
  G.rows.forEach(r=>{const p=ps.rows.find(q=>q.k===r.key&&(q.s||null)===(r.side||null));if(!p)return;const d=Math.abs(r.val)-Math.abs(p.v);
-  if(d>=(r.key==='gSupport'?3:1)&&r.st!=='ok')items.push({key:r.key,dir:r.dir,label:r.label,prev:Math.abs(p.v),now:Math.abs(r.val),unit:GSPEC[r.key].unit})});
+  const mdc=p.e!=null&&r.se!=null&&r.se<50?1.96*Math.sqrt(r.se*r.se+p.e*p.e):0;if(d>=Math.max(r.key==='gSupport'?3:1,mdc)&&r.st!=='ok'&&r.st!=='na'&&p.st!=='na')items.push({key:r.key,dir:r.dir,label:r.label,prev:Math.abs(p.v),now:Math.abs(r.val),unit:GSPEC[r.key].unit})});
  g.pvDate=pv.date;const drop=(ps.total!=null&&G.total!=null)?ps.total-G.total:0;return wCard('g',items,wGaitCond(g,G,ps),pv.date,drop)}
 Object.assign(ACT,{wAddCmt:b=>{const k=b.dataset.kind,t=st.wtxt&&st.wtxt[k];if(!t)return;
  if(k==='g'){const g=st.gc;if(!g)return;if((g.comment||'').includes(t))return toast('すでにコメントに入っています');g.comment=(g.comment?g.comment.replace(/\s+$/,'')+'\n\n':'')+t;const ta=$('#gcomment');if(ta)ta.value=g.comment;gMarkDirty()}
