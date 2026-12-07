@@ -719,8 +719,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.12.07d';
+const APP_VERSION='2026.12.07e';
 const CHANGELOG=[
+ {v:'2026.12.07e',d:'12月7日（5）',items:['AKの記録を『アプライドキネシオロジー シノプシス 第2版』の項目と名前に合わせました。チェックは17項目（神経学的統合不全〔スイッチング・オキュラーロックなど〕、ショックアブソーバーテスト、損傷リコール、歩行テスト、PRYT、骨盤のカテゴリー、硬膜緊張、頭蓋障害〔吸気補助・側頭骨膨隆など、複数選べる〕、顎関節、回盲弁症候群、横隔膜、副腎ストレスなど）','筋はシノプシス第8章の筋テストに合わせ、ふだんは「よく使う筋」だけを出し、「ほかの筋も出す」で全部（約60）を出せます']},
  {v:'2026.12.07d',d:'12月7日（4）',items:['筋力検査に「AK（アプライドキネシオロジー）」の記録を追加しました。「AK 施術前」「AK 施術後」に切りかえて、筋の強・弱と、スイッチング・ショックアブソーバー・回盲弁・頭蓋・顎関節・横隔膜・硬膜・骨盤・頸部・足部のチェックを、押すだけで記録できます','結果の画面とレポートに、施術前→施術後の変化（反応があった所のうち、いくつ改善したか）が出ます。AKの記録はMMTの判定・点数とは分けています','筋の一覧に、首（屈曲・伸展）、僧帽筋上部、大胸筋（鎖骨部・胸肋部）、広背筋、大腿筋膜張筋、梨状筋、縫工筋、薄筋、腓骨筋、後脛骨筋を追加しました（MMTでも入れられます）']},
  {v:'2026.12.07c',d:'12月7日（3）',items:['学習機能を追加しました。週1回、論文・公的なデータ・メーカーの情報から、判定の基準値・セルフケア・説明文・商品・論文を自動で集めます','集めた情報は、管理者（ほさか整骨院）の画面の「学習」で確認し、「反映する」を押したものだけが全院のアプリとお試し版に入ります。反映したものは「元に戻す」もできます','論文は「学習」の「論文」に、日本語の要約と「院で使えるところ」つきでたまっていきます']},
  {v:'2026.12.07b',d:'12月7日（2）',items:['動作分析の結果に「これまでの変化」のグラフを出すようにしました（同じ検査の最大8回分。右・左の線と良好の目安つき）。レポートとLINEの文章にも「前回からの変化」が入ります','撮影中の音声ガイドを追加しました。可動域チェックは次の動きを読み上げて画面にも大きく出し、最後まで読むと自動で録画が止まります。CS-30は「はじめ」「あと10秒」「おわり」、片脚かかと上げは1秒ごとのリズム音。録画画面の「音声オン／オフ」で切りかえられます','CS-30は「はじめ」の合図から30秒を数えるようにしました','先生向けの「施術の候補」に、悩みごとの「見る場所（オステオパシーの視点）」を追加しました。内容は院のやり方に合わせて書きかえられます（カードの中の「院のやり方に書きかえる」から）']},
@@ -2941,41 +2942,78 @@ function aHeel(cl,test,want){mPrep(cl,'side');const r=newRes(),P=cl._pts,T=cl.t,
  const il=pk[Math.max(0,Math.min(pk.length,n)-1)].i,s2=sdAt(il);if(n>1)r.kf.push({i:il,cap:n+'回目（最後）',key:'heelReps',side:want,near:s2,marks:[{line:[[s2,'an'],[s2,'ft']],at:[s2,'an'],lab:'足首'}]});
  r.side=want;r.reps=pk.length;r.ok=true;return r}
 
-/* アプライドキネシオロジー（AK）：筋反射テストの記録。MMTの判定・点数とは分けて、記録と施術前後の比較だけにする */
-// チェック項目：[id, 名前, 反応があった時に選ぶ型（なければ空）, 型を自由に書く欄にするか]
-const AKC=[['sw','スイッチング（神経の混乱）',[]],['shock','ショックアブソーバー（衝撃テスト）',['右','左','両側']],['icv','回盲弁（ICV）',['開き（オープン）','閉じ（クローズ）']],
- ['cran','頭蓋（クラニアル）',[],1],['tmj','顎関節（TMJ）',['右','左','両側']],['hiat','横隔膜（裂孔）',[]],['dura','硬膜（ダーラル）',[]],
- ['pelv','骨盤（カテゴリー）',['カテゴリーⅠ','カテゴリーⅡ','カテゴリーⅢ']],['cerv','頸部・上位頸椎',[],1],['foot','足部（足根骨）',['右','左','両側']],['etc','その他',[],1]];
+/* アプライドキネシオロジー（AK）：筋反射テストの記録。MMTの判定・点数とは分けて、記録と施術前後の比較だけにする。
+   項目と名前は『アプライドキネシオロジー シノプシス 第2版』（ウォルサー著・栗原訳）の章立てに合わせている */
+// チェック：[id, 名前, 反応があった時に選ぶ型（複数選べるものは multi）, 型を自由に書く欄, 分類]
+const AKC=[
+ ['sw','神経学的統合不全（スイッチング）',{opt:['スイッチング','オキュラーロック','潜在性スイッチング','クロスパターン'],multi:1},0,'神経・全身'],
+ ['shock','ショックアブソーバーテスト',{opt:['右','左','両側']},1,'神経・全身'],
+ ['irt','損傷リコール（IRT）',{opt:[]},1,'神経・全身'],
+ ['gait','歩行テスト',{opt:[]},1,'神経・全身'],
+ ['pryt','PRYT',{opt:['ピッチ','ロール','ヨー','ティルト'],multi:1},0,'神経・全身'],
+ ['react','リアクティブ筋',{opt:[]},1,'神経・全身'],
+ ['fix','脊椎・仙骨フィクセーション',{opt:[]},1,'脊柱・骨盤'],
+ ['pelv','骨盤のカテゴリー',{opt:['カテゴリーⅠ','カテゴリーⅡ','カテゴリーⅢ']},0,'脊柱・骨盤'],
+ ['disc','頸椎椎間板（潜在性を含む）',{opt:[]},1,'脊柱・骨盤'],
+ ['dura','硬膜緊張（ダーラルテンション）',{opt:[]},0,'脊柱・骨盤'],
+ ['extra','脊柱外関節（チャレンジ）',{opt:[]},1,'脊柱・骨盤'],
+ ['cran','頭蓋障害',{opt:['吸気補助','呼気補助','蝶形後頭底（吸気）','蝶形後頭底（呼気）','グラベラ','側頭骨膨隆','頭頂骨下降','内旋前頭骨','外旋前頭骨','鼻蝶形骨','ユニバーサル','縫合','仙骨（吸気補助）','仙骨（呼気補助）'],multi:1},1,'頭蓋・顎'],
+ ['tmj','顎関節（TMJ）',{opt:['右','左','両側']},0,'頭蓋・顎'],
+ ['icv','回盲弁症候群',{opt:['開放（オープン）','閉鎖（クローズ）']},0,'内臓'],
+ ['hiat','横隔膜（裂孔ヘルニア）',{opt:[]},0,'内臓'],
+ ['adr','副腎ストレス',{opt:[]},0,'内臓'],
+ ['etc','その他',{opt:[]},1,'その他']];
+// 筋（シノプシス第8章の筋テスト）：[id, 名前, よく使う＝1]
+const AKM=[['首',[['scm','胸鎖乳突筋',1],['nfm','頸部屈筋群（内側）',1],['ned','頸部伸筋群（深部）',1]]],
+ ['肩甲帯・肩',[['utr','僧帽筋（上部）',1],['mtr','僧帽筋（中部）'],['ltr','僧帽筋（下部）'],['scl','鎖骨下筋'],['rho','大・小菱形筋'],['lsc','肩甲挙筋'],['ld','広背筋',1],['pmi','小胸筋'],['pmc','大胸筋鎖骨部',1],['pms','大胸筋胸肋部',1],
+  ['ssp','棘上筋',1],['dan','三角筋前部'],['dmi','三角筋中部',1],['dpo','三角筋後部'],['tma','大円筋'],['sbs','肩甲下筋',1],['tmi','小円筋'],['isp','棘下筋',1],['sa','前鋸筋'],['cb','烏口腕筋']]],
+ ['腕・手',[['bic','上腕二頭筋'],['brr','腕橈骨筋'],['tri','上腕三頭筋'],['sup','回外筋'],['prt','円回内筋'],['prq','方形回内筋'],['opp','母指対立筋'],['odm','小指対立筋']]],
+ ['体幹',[['abd','腹筋',1],['ssn','仙棘筋'],['ql','腰方形筋',1]]],
+ ['股関節・太もも',[['pso','大腰筋',1],['ili','腸骨筋'],['tfl','大腿筋膜張筋',1],['gme','中殿筋・小殿筋',1],['gma','大殿筋',1],['pir','梨状筋',1],['add','内転筋群',1],['sar','縫工筋',1],['gra','薄筋',1],['ham','ハムストリング筋',1],['qua','大腿四頭筋',1]]],
+ ['下腿・足',[['pop','膝窩筋'],['sol','ヒラメ筋'],['gas','腓腹筋'],['ta','前脛骨筋',1],['tp','後脛骨筋',1],['pe3','第3腓骨筋'],['plb','長・短腓骨筋',1],['fhl','長母趾屈筋'],['fhb','短母趾屈筋'],['ehl','長・短母趾伸筋'],['edl','長・短趾伸筋']]]];
+const AKMN={};AKM.forEach(([g,a])=>a.forEach(([k,n])=>AKMN[k]=n));
 const AKP={pre:'施術前',post:'施術後'};
 const akOf=(mc,ph)=>{mc.ak=mc.ak||{};return mc.ak[ph]=mc.ak[ph]||{}};
 const akHas=mc=>!!mc.ak&&['pre','post'].some(ph=>mc.ak[ph]&&Object.values(mc.ak[ph]).some(v=>v!==''&&v!=null));
+// 記録のキー → 名前（前の版の「m:MMTの項目」も読めるように）
+function akName(id){const m=/^([acm]):([^|]+)(?:\|(R|L)?)?$/.exec(id);if(!m)return id;const sd=m[3]?jp(m[3])+'・':'';
+ if(m[1]==='a')return sd+(AKMN[m[2]]||m[2]);if(m[1]==='m'){const x=MMTL.flatMap(g=>g[1]).find(z=>z[0]===m[2]);return sd+(x?x[2]:m[2])}const c=AKC.find(z=>z[0]===m[2]);return c?c[1]:m[2]}
 // チップ：押すたびに切りかわる（筋は 未→強→弱→未、チェックは 未→反応あり→反応なし→未）
 function akChip(ph,id,v,kind){const lab=kind==='m'?(v==='S'?'強':v==='W'?'弱':'－'):(v==='+'?'反応あり':v==='-'?'反応なし':'－');
- const cls=v==='W'||v==='+'?' ng':v==='S'||v==='-'?' ok':'';return '<button type="button" class="akc'+cls+'" data-act="akTap" data-ph="'+ph+'" data-id="'+esc(id)+'" data-k="'+kind+'">'+lab+'</button>'}
-function vAkForm(mc,ph){const a=akOf(mc,ph),pre=(mc.ak&&mc.ak.pre)||{},post=ph==='post';
- const prev=id=>post&&pre[id]?'<small class="mut">前 '+(pre[id]==='S'?'強':pre[id]==='W'?'弱':pre[id]==='+'?'反応あり':pre[id]==='-'?'反応なし':esc(pre[id]))+'</small>':'';
- const chk=AKC.map(([id,l,ty,free])=>{const k='c:'+id,v=a[k],t=a[k+':t']||'';return '<tr><th>'+esc(l)+'</th><td>'+akChip(ph,k,v,'c')+prev(k)+
-   (v==='+'?(ty.length?'<div class="akty">'+ty.map(x=>'<button type="button" class="akc sm'+(t===x?' on':'')+'" data-act="akType" data-ph="'+ph+'" data-id="'+k+'" data-v="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>':'')+(free||id==='etc'?'<input class="akt" data-akt="'+ph+'|'+k+'" value="'+esc(t)+'" placeholder="'+(id==='cran'?'例：側頭骨・吸気':id==='cerv'?'例：C1 右':'内容')+'">':''):'')+'</td></tr>'}).join('');
- const mus=MMTL.map(([g,arr])=>'<tr class="mgrp"><th colspan="3">'+g+'</th></tr>'+arr.map(([k,l,mm,ex,one])=>{const id=R=>'m:'+k+'|'+(R||'');
-   return '<tr><th>'+esc(mm)+'<small>'+esc(l)+'</small></th>'+(one?'<td colspan="2">'+akChip(ph,id(''),a[id('')],'m')+prev(id(''))+'</td>':'<td>'+akChip(ph,id('R'),a[id('R')],'m')+prev(id('R'))+'</td><td>'+akChip(ph,id('L'),a[id('L')],'m')+prev(id('L'))+'</td>')+'</tr>'}).join('')).join('');
+ const cls=v==='W'||v==='+'?' ng':v==='S'||v==='-'?' ok':'';return '<button type="button" class="akc'+cls+'" data-act="akTap" data-ph="'+ph+'" data-id="'+esc(id)+'" data-k="'+kind+'" aria-label="'+esc(akName(id))+'">'+lab+'</button>'}
+const akW=v=>v==='S'?'強':v==='W'?'弱':v==='+'?'反応あり':v==='-'?'反応なし':String(v||'');
+function vAkForm(mc,ph){const a=akOf(mc,ph),pre=(mc.ak&&mc.ak.pre)||{},post=ph==='post',all=!!st.akAll;
+ const prev=id=>post&&pre[id]?'<small class="mut">前 '+esc(akW(pre[id]))+(pre[id+':t']?'（'+esc(pre[id+':t'])+'）':'')+'</small>':'';
+ let g0='';const chk=AKC.map(([id,l,ty,free,grp])=>{const k='c:'+id,v=a[k],t=a[k+':t']||'',sel=ty.multi?t.split('・').filter(Boolean):[t];
+   const head=grp!==g0?(g0=grp,'<tr class="mgrp"><th colspan="2">'+grp+'</th></tr>'):'';
+   return head+'<tr><th>'+esc(l)+'</th><td>'+akChip(ph,k,v,'c')+prev(k)+
+   (v==='+'?(ty.opt.length?'<div class="akty">'+ty.opt.map(x=>'<button type="button" class="akc sm'+(sel.includes(x)?' on':'')+'" data-act="akType" data-ph="'+ph+'" data-id="'+k+'" data-v="'+esc(x)+'"'+(ty.multi?' data-multi="1"':'')+'>'+esc(x)+'</button>').join('')+'</div>':'')+
+    (free?'<input class="akt" data-akt="'+ph+'|'+k+':n" value="'+esc(a[k+':n']||'')+'" placeholder="'+(id==='fix'?'例：L4-5・仙骨':id==='irt'?'例：右足首（以前の捻挫）':id==='gait'?'例：右肩屈筋と左股関節屈筋':id==='react'?'例：大腰筋→腹筋':id==='disc'?'例：C5-6':id==='cran'?'例：左側':'内容（場所など）')+'">':''):'')+'</td></tr>'}).join('');
+ const mus=AKM.map(([g,arr])=>{const rows=arr.filter(([k,n,c])=>all||c||a['a:'+k+'|R']||a['a:'+k+'|L']||pre['a:'+k+'|R']||pre['a:'+k+'|L']);if(!rows.length)return '';
+   return '<tr class="mgrp"><th colspan="3">'+g+'</th></tr>'+rows.map(([k,n])=>{const id=R=>'a:'+k+'|'+R;return '<tr><th>'+esc(n)+'</th><td>'+akChip(ph,id('R'),a[id('R')],'m')+prev(id('R'))+'</td><td>'+akChip(ph,id('L'),a[id('L')],'m')+prev(id('L'))+'</td></tr>'}).join('')}).join('');
  return '<div class="card"><h2>AK（筋反射テスト）・'+AKP[ph]+'</h2><p class="mut">押すたびに切りかわります（筋：－→強→弱、チェック：－→反応あり→反応なし）。調べたところだけ押してください。'+(post?'「前」は施術前の記録です。':'')+'</p>'+
   '<h3>チェック</h3><table class="mtbl akt-t"><tbody>'+chk+'</tbody></table>'+
-  '<h3>筋</h3><table class="mtbl akt-t"><thead><tr><th>筋（動き）</th><th>右</th><th>左</th></tr></thead><tbody>'+mus+'</tbody></table>'+
-  '<p class="note">AKの筋反射テストは、研究では診断としての正確さが確かめられていないため、MMTの判定・点数とは分けて、記録と施術前後の比較だけにしています。</p></div>'}
+  '<h3>筋'+(all?'（すべて）':'（よく使う筋）')+'</h3><table class="mtbl akt-t"><thead><tr><th>筋</th><th>右</th><th>左</th></tr></thead><tbody>'+mus+'</tbody></table>'+
+  '<p><button class="link" data-act="akAll">'+(all?'よく使う筋だけにする':'ほかの筋も出す（シノプシス第8章の筋テスト）')+'</button></p>'+
+  '<p class="note">名前と項目は『アプライドキネシオロジー シノプシス 第2版』に合わせています。AKの筋反射テストは、研究では診断としての正確さが確かめられていないため、MMTの判定・点数とは分けて、記録と施術前後の比較だけにしています。</p></div>'}
+// 記録の一覧（チェック→筋の順）
+function akIds(mc){const pre=mc.ak&&mc.ak.pre||{},post=mc.ak&&mc.ak.post||{},has=k=>pre[k]||post[k],out=[];
+ AKC.forEach(([id])=>{if(has('c:'+id))out.push('c:'+id)});AKM.forEach(([g,a])=>a.forEach(([k])=>['R','L'].forEach(sd=>{if(has('a:'+k+'|'+sd))out.push('a:'+k+'|'+sd)})));
+ Object.keys(pre).concat(Object.keys(post)).forEach(k=>{if(/^m:/.test(k)&&!out.includes(k))out.push(k)});return out}
+const akDet=(a,k)=>[a[k+':t'],a[k+':n']].filter(Boolean).join('・');
 // 結果の画面のカード：施術前→施術後
 function mAkCard(mc){if(!akHas(mc))return '';const pre=mc.ak.pre||{},post=mc.ak.post||{};
  const cv=v=>v==='+'?'<b class="s-ng">反応あり</b>':v==='-'?'<span class="s-ok">反応なし</span>':v==='W'?'<b class="s-ng">弱</b>':v==='S'?'<span class="s-ok">強</span>':'<span class="mut">－</span>';
- const ck=AKC.filter(([id])=>pre['c:'+id]||post['c:'+id]).map(([id,l])=>{const k='c:'+id,t=[pre[k+':t'],post[k+':t']].filter(Boolean);return '<tr><th>'+esc(l)+(t.length?'<small>'+esc([...new Set(t)].join('・'))+'</small>':'')+'</th><td>'+cv(pre[k])+'</td><td>'+cv(post[k])+'</td></tr>'}).join('');
- const ms=[];MMTL.forEach(([g,arr])=>arr.forEach(([k,l,mm,ex,one])=>(one?['']:['R','L']).forEach(sd=>{const id='m:'+k+'|'+sd;if(pre[id]||post[id])ms.push('<tr><th>'+(sd?jp(sd)+'・':'')+esc(mm)+'<small>'+esc(l)+'</small></th><td>'+cv(pre[id])+'</td><td>'+cv(post[id])+'</td></tr>')})));
+ const ids=akIds(mc),ck=ids.filter(k=>/^c:/.test(k)),ms=ids.filter(k=>!/^c:/.test(k));
+ const row=k=>{const d=[akDet(pre,k),akDet(post,k)].filter(Boolean);return '<tr><th>'+esc(akName(k))+(d.length?'<small>'+esc([...new Set(d)].join(' → '))+'</small>':'')+'</th><td>'+cv(pre[k])+'</td><td>'+cv(post[k])+'</td></tr>'};
  const S=akSum(mc);
- return '<div class="card"><h2>AK（筋反射テスト）</h2>'+(S.txt?'<p><b>'+esc(S.txt)+'</b></p>':'')+'<table class="mtbl akr"><thead><tr><th>項目</th><th>施術前</th><th>施術後</th></tr></thead><tbody>'+(ck?'<tr class="mgrp"><th colspan="3">チェック</th></tr>'+ck:'')+(ms.length?'<tr class="mgrp"><th colspan="3">筋</th></tr>'+ms.join(''):'')+'</tbody></table>'+
+ return '<div class="card"><h2>AK（筋反射テスト）</h2>'+(S.txt?'<p><b>'+esc(S.txt)+'</b></p>':'')+'<table class="mtbl akr"><thead><tr><th>項目</th><th>施術前</th><th>施術後</th></tr></thead><tbody>'+(ck.length?'<tr class="mgrp"><th colspan="3">チェック</th></tr>'+ck.map(row).join(''):'')+(ms.length?'<tr class="mgrp"><th colspan="3">筋</th></tr>'+ms.map(row).join(''):'')+'</tbody></table>'+
   '<p class="note">AKの記録です（MMTの判定・点数には入れていません）。<button class="link" data-act="mToMotion">記録を直す</button></p></div>'}
-function akSum(mc){const pre=mc.ak&&mc.ak.pre||{},post=mc.ak&&mc.ak.post||{},ids=[...new Set(Object.keys(pre).concat(Object.keys(post)))].filter(k=>/^(c|m):/.test(k)&&!/:t$/.test(k));
+function akSum(mc){const pre=mc.ak&&mc.ak.pre||{},post=mc.ak&&mc.ak.post||{},ids=akIds(mc);
  const bad=v=>v==='W'||v==='+',nPre=ids.filter(k=>bad(pre[k])).length,fixed=ids.filter(k=>bad(pre[k])&&post[k]&&!bad(post[k])).length,still=ids.filter(k=>bad(pre[k])&&bad(post[k])).length,newb=ids.filter(k=>!bad(pre[k])&&bad(post[k])).length;
  const hasPost=ids.some(k=>post[k]);return {nPre,fixed,still,newb,txt:nPre?'施術前に反応があった '+nPre+'か所'+(hasPost?' → 施術後 '+fixed+'か所が改善'+(still?'・'+still+'か所は残る':''):''):(hasPost&&newb?'施術後に反応が出た '+newb+'か所':'')}}
-function akLines(mc){const pre=mc.ak&&mc.ak.pre||{},post=mc.ak&&mc.ak.post||{},out=[],w=v=>v==='+'?'反応あり':v==='-'?'反応なし':v==='W'?'弱':v==='S'?'強':'－';
- AKC.forEach(([id,l])=>{const k='c:'+id;if(pre[k]==='+'||post[k]==='+')out.push(l+(pre[k+':t']||post[k+':t']?'（'+(pre[k+':t']||post[k+':t'])+'）':'')+'：'+w(pre[k])+(post[k]?' → '+w(post[k]):''))});
- MMTL.forEach(([g,arr])=>arr.forEach(([k,l,mm,ex,one])=>(one?['']:['R','L']).forEach(sd=>{const id='m:'+k+'|'+sd;if(pre[id]==='W'||post[id]==='W')out.push((sd?jp(sd)+'・':'')+mm+'：'+w(pre[id])+(post[id]?' → '+w(post[id]):''))})));return out}
+function akLines(mc){const pre=mc.ak&&mc.ak.pre||{},post=mc.ak&&mc.ak.post||{};
+ return akIds(mc).filter(k=>pre[k]==='+'||post[k]==='+'||pre[k]==='W'||post[k]==='W').map(k=>{const d=akDet(pre,k)||akDet(post,k);return akName(k)+(d?'（'+d+'）':'')+'：'+(pre[k]?akW(pre[k]):'－')+(post[k]?' → '+akW(post[k]):'')})}
 /* 筋力検査（MMT）の入力画面 */
 function vMmtForm(mc){const mode=st.mmtMode||'mmt',tabs='<div class="seg aktabs">'+[['mmt','MMT（0〜5）'],['pre','AK 施術前'],['post','AK 施術後']].map(([k,l])=>'<button class="btn'+(mode===k?' on':'')+'" data-act="mmtMode" data-m="'+k+'">'+l+'</button>').join('')+'</div>';
  if(mode!=='mmt')return tabs+vAkForm(mc,mode);return tabs+vMmtForm0(mc)}
@@ -3400,10 +3438,11 @@ Object.assign(ACT,{
  mToRes:()=>go('mres'),
  mToMotion:()=>go('motion'),
  mmtMode:b=>{st.mmtMode=b.dataset.m;const y=window.scrollY;render();window.scrollTo(0,y)},
+ akAll:()=>{st.akAll=!st.akAll;const y=window.scrollY;render();window.scrollTo(0,y)},
  akTap:b=>{const mc=st.mc;if(!mc)return;const a=akOf(mc,b.dataset.ph),id=b.dataset.id,v=a[id],m=b.dataset.k==='m';
-  const nx=m?(v==='S'?'W':v==='W'?null:'S'):(v==='+'?'-':v==='-'?null:'+');if(nx)a[id]=nx;else{delete a[id];delete a[id+':t']}if(nx!=='+')delete a[id+':t'];
+  const nx=m?(v==='S'?'W':v==='W'?null:'S'):(v==='+'?'-':v==='-'?null:'+');if(nx)a[id]=nx;else{delete a[id];delete a[id+':t'];delete a[id+':n']}if(nx!=='+'){delete a[id+':t'];delete a[id+':n']}
   if(mc.saved)mc.dirty=true;const y=window.scrollY;render();window.scrollTo(0,y)},
- akType:b=>{const mc=st.mc;if(!mc)return;const a=akOf(mc,b.dataset.ph),id=b.dataset.id+':t';a[id]=a[id]===b.dataset.v?'':b.dataset.v;if(mc.saved)mc.dirty=true;const y=window.scrollY;render();window.scrollTo(0,y)},
+ akType:b=>{const mc=st.mc;if(!mc)return;const a=akOf(mc,b.dataset.ph),id=b.dataset.id+':t',v=b.dataset.v;if(b.dataset.multi){const L=(a[id]||'').split('・').filter(Boolean),i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v);a[id]=L.join('・')}else a[id]=a[id]===v?'':v;if(mc.saved)mc.dirty=true;const y=window.scrollY;render();window.scrollTo(0,y)},
  mVoice:b=>{VG.on=!VG.on;try{localStorage.setItem('mvoice',VG.on?'1':'0')}catch(e){}if(!VG.on)try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(b){b.textContent=VG.on?'🔊 音声オン':'🔇 音声オフ';b.setAttribute('aria-pressed',String(VG.on))}},
  mTrAll:()=>{st.mtrAll=!st.mtrAll;const y=window.scrollY;render();window.scrollTo(0,y)},
  mSave:()=>mSave(),
@@ -3420,7 +3459,7 @@ const mTip=e=>{const c=e.target&&e.target.closest?e.target.closest('.mtr circle[
  document.querySelectorAll('.mtr-tip').forEach(t=>{if(t!==tip)t.hidden=true});if(!c||!tip)return;const r=c.getBoundingClientRect(),cr=card.getBoundingClientRect();tip.textContent=c.dataset.tip;tip.hidden=false;
  tip.style.left=Math.max(8,Math.min(cr.width-tip.offsetWidth-8,r.left-cr.left-tip.offsetWidth/2+r.width/2))+'px';tip.style.top=(r.top-cr.top-tip.offsetHeight-8)+'px'};
 document.addEventListener('pointerover',mTip);document.addEventListener('click',mTip);
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.akt&&st.mc){const [ph,id]=t.dataset.akt.split('|');akOf(st.mc,ph)[id+':t']=t.value.trim().slice(0,60);if(st.mc.saved)st.mc.dirty=true;return}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.akt&&st.mc){const q=t.dataset.akt,ph=q.slice(0,q.indexOf('|')),id=q.slice(q.indexOf('|')+1);akOf(st.mc,ph)[id]=t.value.trim().slice(0,80);if(st.mc.saved)st.mc.dirty=true;return}
  if(!t||!t.dataset||!t.dataset.mman||!st.mc)return;const mc=st.mc;mc.manual=mc.manual||{};const v=t.value.trim();
  if(v===''||!isFinite(+v))delete mc.manual[t.dataset.mman];else mc.manual[t.dataset.mman]=t.dataset.mman.startsWith('mmt_grip')?Math.round(+v*10)/10:Math.round(+v);
  if(mc.saved)mc.dirty=true;const y=window.scrollY;render();window.scrollTo(0,y)});
