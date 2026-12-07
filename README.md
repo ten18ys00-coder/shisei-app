@@ -49,3 +49,14 @@
 - 直すときは `motion.js` / `extras.js` を直してから `python3 tools/inject_motion.py` を実行してください。HTMLの「ここから〜ここまで」の印の間は直接直さないでください（次の実行で上書きされます）。
 - 動作分析の記録は `motion_sessions` テーブル、キーフレーム画像は photos バケット（暗号化）に入ります。
 - おすすめ商品は院ごとに `clinics.settings.products` に保存されます（結果画面の「商品の登録・変更」）。未登録の院には出ません（ほさか整骨院とデモは初期の商品リストを使います）。
+
+## 学習機能（learn.js・app_knowledge 表）
+- 週1回の予定タスク（Claude）が、論文・公的データ・メーカー情報から提案を集めて `public.app_knowledge` に入れる（status：提案は `pending`、論文は `info`）。
+- 管理者（ほさか整骨院）がアプリの「学習」画面で「反映する（approved）／反映しない（rejected）／元に戻す（reverted）」を決める。論文は「読んだ（read）」。
+- `approved` の norm・exercise・text は、全院のアプリとお試し版が起動時に読み込んで使う（anon でも approved だけ読める）。product は反映した時に管理者の院の `clinics.settings.products` に入る。
+- payload の形（learn.js の okPayload で確かめ、形が違うものは使わない）：
+  - norm：`{key:'heelReps', when:{age:'70代', sex:'f'}, set:{good, bad, ref}}`（MS の項目。when は省略可）／`{table:'CS30', sex:'m'|'f', age:20|30|…|80, row:[評価5,4,3,2の下限]}`／`{spec:'posture', key:'<SPECの項目>', set:{good, bad}}`
+  - exercise：`{id:'英字', name, purpose, how, dose, for:['MSの項目', …]}`
+  - text：`{target:'MXT'|'LOOK', key, text}` または `{target:'MREF', title, text, tests:['rom', …]}`
+  - product：`{name, price, note, tags:[TAGSの項目]}`
+  - paper：`{authors, journal, year, doi, why}`（title・summary・sources は列に入れる）

@@ -773,8 +773,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.12.07b';
+const APP_VERSION='2026.12.07c';
 const CHANGELOG=[
+ {v:'2026.12.07c',d:'12月7日（3）',items:['学習機能を追加しました。週1回、論文・公的なデータ・メーカーの情報から、判定の基準値・セルフケア・説明文・商品・論文を自動で集めます','集めた情報は、管理者（ほさか整骨院）の画面の「学習」で確認し、「反映する」を押したものだけが全院のアプリとお試し版に入ります。反映したものは「元に戻す」もできます','論文は「学習」の「論文」に、日本語の要約と「院で使えるところ」つきでたまっていきます']},
  {v:'2026.12.07b',d:'12月7日（2）',items:['動作分析の結果に「これまでの変化」のグラフを出すようにしました（同じ検査の最大8回分。右・左の線と良好の目安つき）。レポートとLINEの文章にも「前回からの変化」が入ります','撮影中の音声ガイドを追加しました。可動域チェックは次の動きを読み上げて画面にも大きく出し、最後まで読むと自動で録画が止まります。CS-30は「はじめ」「あと10秒」「おわり」、片脚かかと上げは1秒ごとのリズム音。録画画面の「音声オン／オフ」で切りかえられます','CS-30は「はじめ」の合図から30秒を数えるようにしました','先生向けの「施術の候補」に、悩みごとの「見る場所（オステオパシーの視点）」を追加しました。内容は院のやり方に合わせて書きかえられます（カードの中の「院のやり方に書きかえる」から）']},
  {v:'2026.12.07a',d:'12月7日',items:['動作分析に「筋力」を追加しました','筋力検査（MMT）：肩・肘・体幹・股関節・膝・足首の主な筋を0〜5で左右に記録し、前回の値と並べて見られます（握力も入れられます）。弱い筋と左右差、おすすめのセルフケア、先生向けの施術の候補が出ます','30秒いす立ち上がり（CS-30）：正面から撮ると、30秒で立ち上がった回数を数え、年代・性別ごとの5段階評価で判定します','片脚かかと上げ：横から撮ると、高さを保って上げられた回数を左右で数えます']},
  {v:'2026.12.06f',d:'12月6日（6）',items:['可動域チェックに、肘の屈曲・伸展、股関節の内転、首の回旋（目安）を追加しました','「座って正面から」の撮影を追加し、股関節の内旋・外旋と首の回旋を測れるようにしました','肩の内旋・外旋と体の回旋は、先生が角度計で測った値を結果画面で入れられるようにしました（表・判定・レポートに入ります）','撮っていない動きの項目は、0°として表に出さないようにしました']},
@@ -965,7 +966,7 @@ async function loadCalib(){const ps=st.patients.filter(p=>p.id&&p.id!==CFG_ID);s
  if(st.view==='calib')render()}
 function vHome(){return '<div class="wrap"><h1>姿勢分析</h1><p class="lead">患者さんを選んで、正面・右側面・左側面の3枚を撮影します。写真は端末の中だけで分析します。</p>'+
  '<div class="toolbar"><input id="q" type="search" placeholder="名前・ふりがなで検索" value="'+esc(st.q)+'" aria-label="患者さんを検索"><button class="btn pri" data-act="newPatient">＋ 新しい患者さん</button></div>'+
- '<div id="plist"></div><p><button class="link" data-act="trial">登録せずにお試しで分析する</button>'+(gaitOn()?'　<button class="link" data-act="gTrial">歩行をお試しで分析する</button>':'')+(window.MOTION?'　<button class="link" data-act="mTrial">動作をお試しで分析する</button>':'')+(window.SPORT&&SPORT.on()?'　<button class="link" data-act="spTrial">トップ選手との動作比較をお試しで</button>':'')+(isDemo()?'':'　<button class="link" data-act="calib">判定基準の調整</button>')+(Store.mode==='gas'&&!isDemo()?'　<button class="link" data-act="authMenu">パスコードと端末</button>':'')+(Store.mode==='cloud'?'　<button class="link" data-act="authMenu">院の設定</button>'+(CL.clinic&&CL.clinic.is_admin?'　<button class="link" data-act="admin">院の管理</button>':'')+(hasGS()&&AUTH.token&&CL.clinic&&!(CL.clinic.settings||{}).imported?'</p><div class="card"><p style="margin:0 0 8px">Googleドライブに前の記録があります。この院に取り込みますか？</p><button class="btn pri" id="impBtn" data-act="importGas">Googleドライブの記録を取り込む</button></div><p>':''):'')+'</p>'+(st.loadErr?'<div class="warn">'+esc(st.loadErr)+'</div>':'')+storeNote()+'</div>'}
+ '<div id="plist"></div><p><button class="link" data-act="trial">登録せずにお試しで分析する</button>'+(gaitOn()?'　<button class="link" data-act="gTrial">歩行をお試しで分析する</button>':'')+(window.MOTION?'　<button class="link" data-act="mTrial">動作をお試しで分析する</button>':'')+(window.SPORT&&SPORT.on()?'　<button class="link" data-act="spTrial">トップ選手との動作比較をお試しで</button>':'')+(isDemo()?'':'　<button class="link" data-act="calib">判定基準の調整</button>')+(Store.mode==='gas'&&!isDemo()?'　<button class="link" data-act="authMenu">パスコードと端末</button>':'')+(Store.mode==='cloud'?'　<button class="link" data-act="authMenu">院の設定</button>'+(CL.clinic&&CL.clinic.is_admin?'　<button class="link" data-act="admin">院の管理</button>　<button class="link" data-act="learn">学習'+(XV.learnBadge?XV.learnBadge():'')+'</button>':'')+(hasGS()&&AUTH.token&&CL.clinic&&!(CL.clinic.settings||{}).imported?'</p><div class="card"><p style="margin:0 0 8px">Googleドライブに前の記録があります。この院に取り込みますか？</p><button class="btn pri" id="impBtn" data-act="importGas">Googleドライブの記録を取り込む</button></div><p>':''):'')+'</p>'+(st.loadErr?'<div class="warn">'+esc(st.loadErr)+'</div>':'')+storeNote()+'</div>'}
 function renderList(){const el=$('#plist');if(!el)return;if(st.loading){el.innerHTML='<p class="empty">記録を読み込み中…</p>';return}
  const q=st.q.trim(),list=st.patients.filter(p=>p.id!==CFG_ID).filter(p=>!q||(p.name+(p.kana||'')).includes(q)).sort((a,b)=>String(b.lastAt||b.createdAt||'').localeCompare(String(a.lastAt||a.createdAt||'')));
  el.innerHTML=list.length?'<ul class="plist">'+list.map(p=>'<li><button data-act="openPatient" data-id="'+esc(p.id)+'"><span class="pn">'+esc(p.name)+'<small>'+esc(p.kana||'')+'</small></span><span class="pm">'+(p.lastAt?'前回 '+fmtDate(p.lastAt)+'・'+(p.count||0)+'回分析':'まだ分析なし')+'</span>'+(p.lastTotal!=null?'<span class="ps n s-'+band(p.lastTotal)+'">'+p.lastTotal+'<small>点</small></span>':'')+'</button></li>').join('')+'</ul>'
@@ -2661,6 +2662,7 @@ const MXT={
  holdTime:'目を開けたまま片脚で立っていられた時間です。バランスと、転びやすさの目安になります。',
  sway:'片脚で立っている間の、重心の左右の揺れの幅（推定）です。'
 };
+const MSO={};// 学習機能で反映した基準値の上書き（learn.js が入れる）
 function mSpec(key,test){const s=Object.assign({},MS[key]||{});const a=(st.patient&&st.patient.ageBand)||'';
  if(key==='kneeIn'&&(test==='ssq'||test==='land'))Object.assign(s,{good:10,bad:16});
  if(key==='kneeIn'&&test==='squat')Object.assign(s,{good:5,bad:10,shank:1});
@@ -2669,6 +2671,8 @@ function mSpec(key,test){const s=Object.assign({},MS[key]||{});const a=(st.patie
  if(key==='holdTime'&&(a==='70代'||a==='80代以上'))Object.assign(s,{good:20});
  if(key==='cs30Reps'){const t=typeof cs30Row==='function'?cs30Row():null;if(t)Object.assign(s,{good:t[2],bad:t[3],age:a});else s.info=1}
  if(key==='heelReps'){const n=parseInt(a)||0;if(n>=60)Object.assign(s,{good:12,bad:6,age:a});else if(!n)s.info=1}
+ // 学習機能で先生が反映した基準値（年代・性別の条件つき）
+ const sx=st.patient&&st.patient.sex;(MSO[key]||[]).forEach(o=>{const w=o.when||{};if((!w.age||w.age===a)&&(!w.sex||w.sex===sx)){Object.assign(s,o.set);if(s.info&&(o.set.good!=null))delete s.info}});
  return s}
 function mJudge(v,s){if(v==null||s.info)return null;if(s.flag)return v?'wn':'ok';if(s.hi)return v>=s.good?'ok':v>=s.bad?'wn':'ng';return v<=s.good?'ok':v<=s.bad?'wn':'ng'}
 function mScore(v,s){if(v==null||s.info||s.flag)return null;const g=s.good,b=s.bad,r=Math.abs(b-g)||1,x=s.hi?(g-v)/r:(v-g)/r;if(x<=0)return 100;if(x<=1)return Math.round(100-40*x);return Math.max(20,Math.round(60-40*(x-1)))}
@@ -3220,7 +3224,10 @@ const MREF=[
 ORDERK.push(...MMTL.flatMap(([g,a])=>a.map(x=>'mmt_'+x[0])),'mmt_grip','cs30Reps','heelReps','heelHt');
 MREF.push(['徒手筋力検査（MMT）','DanielsとWorthinghamの徒手筋力検査法の6段階（5＝正常、4＝ある程度の抵抗に勝てる、3＝重力に逆らって全範囲を動かせる、2＝重力を除けば動かせる、1＝筋の収縮だけ、0＝収縮なし）で記録します。このアプリでは5を良好、4を注意、3以下を要改善とし、左右で1段階以上の差があるものを左右差として出します。'],
  ['30秒いす立ち上がり（CS-30）','中谷敏昭ほか（2003）の年代・性別ごとの5段階評価を使っています。「ふつう（評価3）」以上を良好、「やや劣っている（評価2）」を注意、「劣っている（評価1）」を要改善としています。60代・70代は、前半（60〜64歳など）と後半の基準の平均です。年代を入れていない時は、判定を出しません。'],
- ['片脚かかと上げ','健康な成人では約25回が目安とされます（Lunsford & Perry 1995。Sleeswijk Visserほか 2025の500人の中央値も25回）。60歳以上の平均は約12回というまとめがあります（Bohannon 2022）。このアプリでは、60歳未満は25回、60歳以上は12回を良好の目安にし、左右で1割以上の差がある時を左右差としています。研究では10°の傾斜台の上で、1秒に1回のペースで測ります。']);function mRefCard(test){const show=test==='mmt'?[6]:test==='cs30'?[7,1]:test==='heel'?[8]:test==='rom'?[0,1]:test==='land'?[2,3,1]:test==='sts'?[4,2,1]:test==='stand'?[5,1]:[2,1];
+ ['片脚かかと上げ','健康な成人では約25回が目安とされます（Lunsford & Perry 1995。Sleeswijk Visserほか 2025の500人の中央値も25回）。60歳以上の平均は約12回というまとめがあります（Bohannon 2022）。このアプリでは、60歳未満は25回、60歳以上は12回を良好の目安にし、左右で1割以上の差がある時を左右差としています。研究では10°の傾斜台の上で、1秒に1回のペースで測ります。']);
+function mRefCard(test){const show0=test==='mmt'?[6]:test==='cs30'?[7,1]:test==='heel'?[8]:test==='rom'?[0,1]:test==='land'?[2,3,1]:test==='sts'?[4,2,1]:test==='stand'?[5,1]:[2,1];
+ // 学習機能で追加した根拠（対象の検査が書いてあるもの）も出す
+ const show=show0.concat(MREF.map((m,i)=>m[2]&&m[2].includes(test)&&!show0.includes(i)?i:-1).filter(i=>i>=0));
  return '<details class="card gref"><summary><b>判定の基準と根拠</b><span class="mut">（タップで開く）</span></summary><ul class="mlist">'+show.map(i=>'<li><div><b>'+MREF[i][0]+'</b><small>'+MREF[i][1]+'</small></div></li>').join('')+'</ul></details>'}
 
 /* 患者さんの画面のカード */
@@ -3464,7 +3471,7 @@ const css=document.createElement('style');css.textContent=
  '.grstage .mseq{position:absolute;left:8px;top:8px;right:8px;margin:0;padding:8px 10px 8px 2em;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:1.5;border-radius:10px;pointer-events:none;max-height:40%;overflow:auto}'+
  '.btn.motion{border-color:var(--gd)}';
 document.head.appendChild(css);
-window.MOTION={ver:'2026.12.06c',_t:{loadR,fppa,mPrep,mScale,trunkLat,pelTilt},MT,MS,patientCard:mPatientCard,load:mLoadList,analyze:mAnalyze,combine:mCombine,pack:mPack,unpack:mUnpack,com:mCOM,raw:mRaw,extract:mExtract,makeReport:mMakeReport};
+window.MOTION={K:{MS,MXT,MREF,CS30,MSO,mSpec},ver:'2026.12.07c',_t:{loadR,fppa,mPrep,mScale,trunkLat,pelTilt},MT,MS,patientCard:mPatientCard,load:mLoadList,analyze:mAnalyze,combine:mCombine,pack:mPack,unpack:mUnpack,com:mCOM,raw:mRaw,extract:mExtract,makeReport:mMakeReport};
 })();
 
 /* ==== 動作分析：ここまで ==== */
@@ -4289,6 +4296,123 @@ window.SPORT={on:mOn,patientCard:mPatientCard,load:mLoadList};
 })();
 
 /* ==== トップ選手との比較：ここまで ==== */
+
+/* ==== 学習機能：ここから（learn.js から自動で入れています。直すときは learn.js を直して tools/inject_motion.py を実行） ==== */
+/* 姿勢分析アプリ：学習機能
+ * 週1回の予定タスクがネットから新しい情報（判定の基準値・セルフケア・説明文・商品・論文）を集めて
+ * Supabase の app_knowledge 表に「確認待ち」として入れる。管理者（ほさか整骨院）がアプリの「学習」画面で
+ * 反映する・しないを決め、反映したものは全院のアプリ（お試し版も）が起動時に読み込んで使う。
+ * tools/inject_motion.py で本体スクリプトの中に入れる。 */
+(function(){
+'use strict';
+if(typeof st==='undefined'||typeof XV!=='object')return;
+const LS='shisei_know_v1',KINDL={norm:'判定の基準値',exercise:'セルフケア・運動',text:'説明文・見る場所',product:'商品の情報',paper:'論文'};
+const K=()=>window.MOTION&&MOTION.K;
+const num=v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<10000;
+const str=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=(n||2000);
+const AGES=['10代以下','20代','30代','40代','50代','60代','70代','80代以上'];
+const isAdmin=()=>{try{return !isDemo()&&Store.mode==='cloud'&&!!(CL.clinic&&CL.clinic.is_admin)}catch(e){return false}};
+
+/* ---- 反映できる形かを確かめる（おかしな値が入っても、アプリの判定が壊れないように） ---- */
+function okPayload(r){const p=r&&r.payload||{},k=K();try{switch(r.kind){
+ case 'norm':
+  if(p.table==='CS30')return (p.sex==='m'||p.sex==='f')&&[20,30,40,50,60,70,80].includes(p.age)&&Array.isArray(p.row)&&p.row.length===4&&p.row.every(num)&&p.row.every((v,i,a)=>i===0||v<=a[i-1]);
+  if(p.spec==='posture')return str(p.key,40)&&typeof SPEC==='object'&&!!SPEC[p.key]&&!!p.set&&Object.keys(p.set).length>0&&Object.keys(p.set).every(x=>['good','bad'].includes(x)&&num(p.set[x]));
+  return !!(k&&k.MS[p.key])&&!!p.set&&Object.keys(p.set).length>0&&Object.keys(p.set).every(x=>['good','bad','ref'].includes(x)&&num(p.set[x]))&&(!p.when||((!p.when.age||AGES.includes(p.when.age))&&(!p.when.sex||['m','f'].includes(p.when.sex))));
+ case 'exercise':return str(p.id,30)&&/^[a-zA-Z][a-zA-Z0-9_]*$/.test(p.id)&&str(p.name,60)&&str(p.purpose,160)&&str(p.how,700)&&str(p.dose,80)&&Array.isArray(p.for);
+ case 'text':return ['MXT','LOOK','MREF'].includes(p.target)&&str(p.text,1500)&&(p.target==='MREF'?str(p.title,80):str(p.key,40));
+ case 'product':return str(p.name,80)&&(p.price==null||p.price===''||str(p.price,30))&&(p.note==null||p.note===''||str(p.note,240))&&(p.tags==null||Array.isArray(p.tags));
+ case 'paper':return str(r.title,300)}}catch(e){}return false}
+
+/* ---- 反映ずみの情報をアプリに入れる ---- */
+const done=new Set();
+function apply(rows){const k=K();let n=0;for(const r of rows||[]){if(!r||done.has(r.id)||!okPayload(r))continue;const p=r.payload;try{
+  if(r.kind==='norm'){
+   if(p.table==='CS30'){if(!k)continue;k.CS30[p.sex][p.age]=p.row.slice()}
+   else if(p.spec==='posture'){Object.assign(SPEC[p.key],p.set)}
+   else{if(!k)continue;(k.MSO[p.key]=k.MSO[p.key]||[]).push({when:p.when||null,set:Object.assign({},p.set)})}}
+  else if(r.kind==='exercise'){if(!EX[p.id])EX[p.id]=[p.name,p.purpose,p.how,p.dose];(p.for||[]).forEach(key=>{const M=k&&k.MS[key];if(M){M.ex=M.ex||[];if(!M.ex.includes(p.id))M.ex.push(p.id)}})}
+  else if(r.kind==='text'){
+   if(p.target==='MXT'){if(!k)continue;k.MXT[p.key]=p.text}
+   else if(p.target==='LOOK'){if(!(window.XTRA&&XTRA.LOOK))continue;XTRA.LOOK[p.key]=p.text}
+   else if(p.target==='MREF'){if(!k)continue;if(!k.MREF.some(m=>m[0]===p.title))k.MREF.push([p.title,p.text,Array.isArray(p.tests)?p.tests:[]])}}
+  else continue;
+  done.add(r.id);n++}catch(e){console.error('learn',e)}}return n}
+// 起動したら最新の反映ずみ情報を読み込む。読めない時（電波がない等）だけ、端末に覚えている前回の分を使う
+// （元に戻した情報が、古い控えから入ってしまわないように）
+const fromCache=()=>{try{const c=JSON.parse(localStorage.getItem(LS)||'[]');if(Array.isArray(c))return apply(c)}catch(e){}return 0};
+async function refresh(){let data=null;try{if(CL.init()&&CL.sb){const r=await CL.sb.from('app_knowledge').select('id,kind,target,title,payload,created_at').eq('status','approved').in('kind',['norm','exercise','text']).order('created_at',{ascending:true}).limit(500);if(!r.error&&Array.isArray(r.data))data=r.data}}catch(e){}
+ let n;if(data){try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){}n=apply(data)}else n=fromCache();
+ if(n&&['mres','result'].includes(st.view))render()}
+setTimeout(refresh,300);
+
+/* ---- 管理者の「学習」画面 ---- */
+let pend=null;// 確認待ちの件数（ホームの「学習」に出す）
+async function countPending(){if(!isAdmin())return;try{const {count}=await CL.sb.from('app_knowledge').select('id',{count:'exact',head:true}).in('status',['pending','info']);pend=count||0;if(st.view==='home')render()}catch(e){}}
+let tried=false;setInterval(()=>{if(!tried&&isAdmin()){tried=true;countPending()}},3000);
+XV.learnBadge=()=>pend?'<span class="lrn-badge">'+pend+'</span>':'';
+async function loadLearn(){st.lrn=Object.assign({tab:'pending'},st.lrn||{},{loading:true,err:''});render();
+ try{const {data,error}=await CL.sb.from('app_knowledge').select('*').order('created_at',{ascending:false}).limit(400);if(error)throw error;st.lrn.list=data||[]}catch(e){st.lrn.err=msg(e)}
+ st.lrn.loading=false;if(st.view==='learn')render()}
+const dt=d=>{try{const x=new Date(d);return x.getFullYear()+'/'+(x.getMonth()+1)+'/'+x.getDate()}catch(e){return ''}};
+const jpSex=s=>s==='m'?'男性':s==='f'?'女性':'';
+function ruleTxt(set,M){M=M||{};const u=M.u||'',hi=!!M.hi,o=[];if(set.good!=null)o.push('良好 '+set.good+u+(hi?'以上':'以下'));if(set.bad!=null)o.push('注意 '+set.bad+u+(hi?'以上（これより少ないと要改善）':'以下（これより大きいと要改善）'));if(set.ref!=null)o.push('参考 '+set.ref+u);return o.join('・')}
+// いまの値 → 提案 を見せる
+function diffHtml(r){const p=r.payload||{},k=K();try{
+ if(r.kind==='norm'){
+  if(p.table==='CS30'){const cur=k&&k.CS30[p.sex]&&k.CS30[p.sex][p.age];return '<p class="lrn-d"><b>CS-30の5段階評価（'+jpSex(p.sex)+'・'+p.age+'代'+(p.age===80?'以上':'')+'）</b><br>いま：評価5〜2の下限 '+(cur?cur.join('・'):'-')+'回<br>提案：'+p.row.join('・')+'回</p>'}
+  if(p.spec==='posture'){const S=SPEC[p.key]||{};return '<p class="lrn-d"><b>姿勢：'+esc(S.label||S.name||p.key)+'</b><br>いま：良好 '+S.good+'・要改善 '+S.bad+'<br>提案：'+esc(Object.keys(p.set).map(x=>(x==='good'?'良好 ':'要改善 ')+p.set[x]).join('・'))+'</p>'}
+  const M=k&&k.MS[p.key];if(!M)return '';const w=p.when||{};
+  // いまの基準：その年代・性別の患者さんで判定した時の値（年代ごとの基準や、すでに反映した分も含む）
+  let cur;const keep=st.patient;try{st.patient=Object.assign({},keep||{},{ageBand:w.age||(keep&&keep.ageBand)||'',sex:w.sex||(keep&&keep.sex)||''});cur=k.mSpec(p.key,'')}finally{st.patient=keep}
+  return '<p class="lrn-d"><b>'+esc(M.l)+(w.age||w.sex?'（'+[w.age,jpSex(w.sex)].filter(Boolean).join('・')+'）':'')+'</b><br>いま：'+esc(ruleTxt({good:cur.good,bad:cur.bad,ref:cur.ref},M)||'-')+'<br>提案：'+esc(ruleTxt(p.set,M))+'</p>'}
+ if(r.kind==='exercise'){const names=(p.for||[]).map(x=>k&&k.MS[x]?k.MS[x].l.replace(/（.*$/,''):x);return '<p class="lrn-d"><b>'+esc(p.name)+'</b>（'+esc(p.dose)+'）<br>'+esc(p.purpose)+'<br><span class="mut">'+esc(p.how)+'</span>'+(names.length?'<br>おすすめする結果：'+esc(names.join('、')):'')+(EX[p.id]?'<br><span class="mut">同じ名前の運動がすでにあるため、すすめる場面だけ追加します</span>':'')+'</p>'}
+ if(r.kind==='text'){let cur='';if(p.target==='MXT')cur=k&&k.MXT[p.key]||'';else if(p.target==='LOOK')cur=window.XTRA&&XTRA.LOOK[p.key]||'';
+  const where=p.target==='MXT'?'結果の説明：'+((k&&k.MS[p.key]||{}).l||p.key):p.target==='LOOK'?'施術の候補（見る場所）：'+p.key:'判定の根拠：'+p.title;
+  return '<p class="lrn-d"><b>'+esc(where)+'</b>'+(cur?'<br>いま：<span class="mut">'+esc(cur)+'</span>':'')+'<br>提案：'+esc(p.text)+'</p>'}
+ if(r.kind==='product'){const cur=((CL.clinic&&CL.clinic.settings&&Array.isArray(CL.clinic.settings.products))?CL.clinic.settings.products:(window.XTRA?XTRA.DEF_PRODUCTS:[])).find(x=>x.name===p.name);
+  return '<p class="lrn-d"><b>'+esc(p.name)+'</b>'+(cur?'（登録ずみの商品を更新）':'（新しく追加）')+(cur&&cur.price?'<br>いまの値段：'+esc(cur.price):'')+(p.price?'<br>提案の値段：'+esc(p.price):'')+(p.note?'<br>説明：'+esc(p.note):'')+'</p>'}
+ if(r.kind==='paper')return '<p class="lrn-d">'+[p.authors,p.journal,p.year].filter(Boolean).map(esc).join('・')+(p.why?'<br><b>院で使えるところ：</b>'+esc(p.why):'')+'</p>'}catch(e){}return ''}
+function srcHtml(r){const a=Array.isArray(r.sources)?r.sources:[];const u=x=>/^https?:\/\//.test(x&&x.url||'')?x.url:'';
+ return a.length?'<ul class="lrn-src">'+a.slice(0,5).map(x=>'<li>'+(u(x)?'<a href="'+esc(u(x))+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a>':esc(x.title||''))+(x.year?'（'+esc(String(x.year))+'）':'')+'</li>').join('')+'</ul>':''}
+function vLearn(){const L=st.lrn||{tab:'pending'},list=L.list||[],T=L.tab;
+ const by={pending:list.filter(r=>r.status==='pending'),paper:list.filter(r=>r.kind==='paper'),done:list.filter(r=>['approved','rejected','reverted'].includes(r.status)&&r.kind!=='paper')};
+ const unread=by.paper.filter(r=>r.status==='info').length;
+ const tabs=[['pending','確認待ち',by.pending.length],['paper','論文',unread],['done','反映ずみ・見送り',0]];
+ const card=r=>{const P=r.kind==='paper',ok=okPayload(r);return '<li class="lrn-it'+(P&&r.status==='read'?' read':'')+'"><div class="lrn-h"><span class="chg">'+KINDL[r.kind]+'</span><small class="mut">'+dt(r.created_at)+'</small>'+
+   (r.status==='approved'?'<span class="badge b-ok">反映ずみ</span>':r.status==='rejected'?'<span class="badge">見送り</span>':r.status==='reverted'?'<span class="badge b-wn">元に戻した</span>':'')+'</div>'+
+   '<b class="lrn-t">'+esc(r.title)+'</b>'+(r.summary?'<p>'+esc(r.summary)+'</p>':'')+diffHtml(r)+srcHtml(r)+(!P&&!ok?'<p class="warn">この提案は形がおかしいため反映できません（見送ってください）</p>':'')+
+   '<div class="acts">'+(r.status==='pending'?(ok?'<button class="btn pri" data-act="lrnOk" data-id="'+r.id+'">反映する</button>':'')+'<button class="btn" data-act="lrnNo" data-id="'+r.id+'">反映しない</button>':'')+
+   (r.status==='approved'&&r.kind!=='product'?'<button class="btn" data-act="lrnBack" data-id="'+r.id+'">元に戻す</button>':'')+
+   (P?(r.status==='info'?'<button class="btn" data-act="lrnRead" data-id="'+r.id+'">読んだ</button>':'<button class="link" data-act="lrnUnread" data-id="'+r.id+'">未読に戻す</button>'):'')+'</div></li>'};
+ const cur=T==='paper'?by.paper.slice().sort((a,b)=>(a.status==='info'?0:1)-(b.status==='info'?0:1)):by[T]||[];
+ return '<div class="wrap"><div class="crumb"><button class="back" data-act="home">← 患者さん一覧</button></div><h1>学習</h1><p class="lead">週1回、論文や公的なデータ、メーカーの情報から新しいものを集めています。判定の基準・セルフケア・説明文・商品は、先生が「反映する」を押したものだけがアプリに入ります（全院のアプリとお試し版に反映されます）。</p>'+
+  '<div class="seg lrn-tabs" role="tablist">'+tabs.map(([k,l,n])=>'<button class="btn'+(T===k?' on':'')+'" role="tab" aria-selected="'+(T===k)+'" data-act="lrnTab" data-t="'+k+'">'+l+(n?' <span class="lrn-badge">'+n+'</span>':'')+'</button>').join('')+'</div>'+
+  (L.loading?'<p class="empty">読み込み中…</p>':L.err?'<div class="warn">'+esc(L.err)+'</div>':cur.length?'<ul class="lrn-list">'+cur.map(card).join('')+'</ul>':'<p class="empty">'+(T==='pending'?'確認待ちの提案はありません。次の集める日（週1回）をお待ちください。':T==='paper'?'まだ論文はありません。':'まだありません。')+'</p>')+'</div>'}
+async function decide(id,status){const r=(st.lrn&&st.lrn.list||[]).find(x=>x.id===id);if(!r)return;
+ try{if(status==='approved'&&r.kind==='product'){const p=r.payload,has=CL.clinic.settings&&Array.isArray(CL.clinic.settings.products),cur=JSON.parse(JSON.stringify(has?CL.clinic.settings.products:(window.XTRA?XTRA.DEF_PRODUCTS:[]))),i=cur.findIndex(x=>x.name===p.name);
+   if(i>=0)cur[i]=Object.assign({},cur[i],p.price?{price:p.price}:{},p.note?{note:p.note}:{},Array.isArray(p.tags)&&p.tags.length?{tags:p.tags}:{});
+   else cur.push({id:'p'+Math.random().toString(36).slice(2,8),name:p.name,price:p.price||'',note:p.note||'',tags:Array.isArray(p.tags)?p.tags:[]});
+   await CL.saveSettings({products:cur})}
+  const {error}=await CL.sb.from('app_knowledge').update({status,decided_at:new Date().toISOString()}).eq('id',id);if(error)throw error;
+  r.status=status;r.decided_at=new Date().toISOString();if(status==='approved')apply([r]);
+  toast(status==='approved'?'反映しました':status==='rejected'?'見送りました':status==='reverted'?'元に戻しました（アプリを開き直すと元の判定になります）':'保存しました');
+  if(status!=='read'&&status!=='info')countPending();else{pend=Math.max(0,(pend||0)+(status==='read'?-1:1))}render()}
+ catch(e){toast('保存できませんでした：'+msg(e))}}
+Object.assign(ACT,{learn:()=>{go('learn');loadLearn()},lrnTab:b=>{st.lrn.tab=b.dataset.t;render()},
+ lrnOk:b=>decide(b.dataset.id,'approved'),lrnNo:b=>decide(b.dataset.id,'rejected'),lrnBack:b=>decide(b.dataset.id,'reverted'),
+ lrnRead:b=>decide(b.dataset.id,'read'),lrnUnread:b=>decide(b.dataset.id,'info')});
+XV.learn={v:vLearn,back:()=>'home'};
+const css=document.createElement('style');css.textContent=
+ '.lrn-badge{display:inline-block;min-width:1.5em;padding:0 6px;border-radius:99px;background:var(--ng);color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:1.5}'+
+ '.lrn-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.lrn-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}'+
+ '.lrn-it{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.lrn-it.read{opacity:.7}.lrn-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}'+
+ '.lrn-t{display:block;font-size:16px;margin:2px 0 6px}.lrn-it p{margin:6px 0;font-size:14px}.lrn-d{background:var(--soft);border-radius:10px;padding:8px 10px}.lrn-src{margin:6px 0;padding-left:1.2em;font-size:13px}.lrn-src a{color:var(--g2);word-break:break-all}.lrn-it .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}';
+document.head.appendChild(css);
+window.LEARN={apply,okPayload,refresh};
+})();
+
+/* ==== 学習機能：ここまで ==== */
 
 }
 </script>

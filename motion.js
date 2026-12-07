@@ -232,6 +232,7 @@ const MXT={
  holdTime:'目を開けたまま片脚で立っていられた時間です。バランスと、転びやすさの目安になります。',
  sway:'片脚で立っている間の、重心の左右の揺れの幅（推定）です。'
 };
+const MSO={};// 学習機能で反映した基準値の上書き（learn.js が入れる）
 function mSpec(key,test){const s=Object.assign({},MS[key]||{});const a=(st.patient&&st.patient.ageBand)||'';
  if(key==='kneeIn'&&(test==='ssq'||test==='land'))Object.assign(s,{good:10,bad:16});
  if(key==='kneeIn'&&test==='squat')Object.assign(s,{good:5,bad:10,shank:1});
@@ -240,6 +241,8 @@ function mSpec(key,test){const s=Object.assign({},MS[key]||{});const a=(st.patie
  if(key==='holdTime'&&(a==='70代'||a==='80代以上'))Object.assign(s,{good:20});
  if(key==='cs30Reps'){const t=typeof cs30Row==='function'?cs30Row():null;if(t)Object.assign(s,{good:t[2],bad:t[3],age:a});else s.info=1}
  if(key==='heelReps'){const n=parseInt(a)||0;if(n>=60)Object.assign(s,{good:12,bad:6,age:a});else if(!n)s.info=1}
+ // 学習機能で先生が反映した基準値（年代・性別の条件つき）
+ const sx=st.patient&&st.patient.sex;(MSO[key]||[]).forEach(o=>{const w=o.when||{};if((!w.age||w.age===a)&&(!w.sex||w.sex===sx)){Object.assign(s,o.set);if(s.info&&(o.set.good!=null))delete s.info}});
  return s}
 function mJudge(v,s){if(v==null||s.info)return null;if(s.flag)return v?'wn':'ok';if(s.hi)return v>=s.good?'ok':v>=s.bad?'wn':'ng';return v<=s.good?'ok':v<=s.bad?'wn':'ng'}
 function mScore(v,s){if(v==null||s.info||s.flag)return null;const g=s.good,b=s.bad,r=Math.abs(b-g)||1,x=s.hi?(g-v)/r:(v-g)/r;if(x<=0)return 100;if(x<=1)return Math.round(100-40*x);return Math.max(20,Math.round(60-40*(x-1)))}
@@ -791,7 +794,10 @@ const MREF=[
 ORDERK.push(...MMTL.flatMap(([g,a])=>a.map(x=>'mmt_'+x[0])),'mmt_grip','cs30Reps','heelReps','heelHt');
 MREF.push(['徒手筋力検査（MMT）','DanielsとWorthinghamの徒手筋力検査法の6段階（5＝正常、4＝ある程度の抵抗に勝てる、3＝重力に逆らって全範囲を動かせる、2＝重力を除けば動かせる、1＝筋の収縮だけ、0＝収縮なし）で記録します。このアプリでは5を良好、4を注意、3以下を要改善とし、左右で1段階以上の差があるものを左右差として出します。'],
  ['30秒いす立ち上がり（CS-30）','中谷敏昭ほか（2003）の年代・性別ごとの5段階評価を使っています。「ふつう（評価3）」以上を良好、「やや劣っている（評価2）」を注意、「劣っている（評価1）」を要改善としています。60代・70代は、前半（60〜64歳など）と後半の基準の平均です。年代を入れていない時は、判定を出しません。'],
- ['片脚かかと上げ','健康な成人では約25回が目安とされます（Lunsford & Perry 1995。Sleeswijk Visserほか 2025の500人の中央値も25回）。60歳以上の平均は約12回というまとめがあります（Bohannon 2022）。このアプリでは、60歳未満は25回、60歳以上は12回を良好の目安にし、左右で1割以上の差がある時を左右差としています。研究では10°の傾斜台の上で、1秒に1回のペースで測ります。']);function mRefCard(test){const show=test==='mmt'?[6]:test==='cs30'?[7,1]:test==='heel'?[8]:test==='rom'?[0,1]:test==='land'?[2,3,1]:test==='sts'?[4,2,1]:test==='stand'?[5,1]:[2,1];
+ ['片脚かかと上げ','健康な成人では約25回が目安とされます（Lunsford & Perry 1995。Sleeswijk Visserほか 2025の500人の中央値も25回）。60歳以上の平均は約12回というまとめがあります（Bohannon 2022）。このアプリでは、60歳未満は25回、60歳以上は12回を良好の目安にし、左右で1割以上の差がある時を左右差としています。研究では10°の傾斜台の上で、1秒に1回のペースで測ります。']);
+function mRefCard(test){const show0=test==='mmt'?[6]:test==='cs30'?[7,1]:test==='heel'?[8]:test==='rom'?[0,1]:test==='land'?[2,3,1]:test==='sts'?[4,2,1]:test==='stand'?[5,1]:[2,1];
+ // 学習機能で追加した根拠（対象の検査が書いてあるもの）も出す
+ const show=show0.concat(MREF.map((m,i)=>m[2]&&m[2].includes(test)&&!show0.includes(i)?i:-1).filter(i=>i>=0));
  return '<details class="card gref"><summary><b>判定の基準と根拠</b><span class="mut">（タップで開く）</span></summary><ul class="mlist">'+show.map(i=>'<li><div><b>'+MREF[i][0]+'</b><small>'+MREF[i][1]+'</small></div></li>').join('')+'</ul></details>'}
 
 /* 患者さんの画面のカード */
@@ -1035,5 +1041,5 @@ const css=document.createElement('style');css.textContent=
  '.grstage .mseq{position:absolute;left:8px;top:8px;right:8px;margin:0;padding:8px 10px 8px 2em;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:1.5;border-radius:10px;pointer-events:none;max-height:40%;overflow:auto}'+
  '.btn.motion{border-color:var(--gd)}';
 document.head.appendChild(css);
-window.MOTION={ver:'2026.12.06c',_t:{loadR,fppa,mPrep,mScale,trunkLat,pelTilt},MT,MS,patientCard:mPatientCard,load:mLoadList,analyze:mAnalyze,combine:mCombine,pack:mPack,unpack:mUnpack,com:mCOM,raw:mRaw,extract:mExtract,makeReport:mMakeReport};
+window.MOTION={K:{MS,MXT,MREF,CS30,MSO,mSpec},ver:'2026.12.07c',_t:{loadR,fppa,mPrep,mScale,trunkLat,pelTilt},MT,MS,patientCard:mPatientCard,load:mLoadList,analyze:mAnalyze,combine:mCombine,pack:mPack,unpack:mUnpack,com:mCOM,raw:mRaw,extract:mExtract,makeReport:mMakeReport};
 })();
