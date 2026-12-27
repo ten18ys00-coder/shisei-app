@@ -674,7 +674,7 @@ function mCombine(mc){const T=MT[mc.test],rows=[];
    else if(m.mmt){if(d>=1)lr.push({key:k,d,low,st:d>=2?'ng':'wn',u:'段階'})}
    else{const hi=Math.max(a.R.val,a.L.val),q=hi?Math.min(a.R.val,a.L.val)/hi:1;if(q<0.9)lr.push({key:k,d:Math.round(d),low,st:q<0.75?'ng':'wn',u:'回'})}}}
  const main={cs30:'cs30Reps',heel:'heelReps'}[mc.test],noAge=main&&!out.some(x=>x.key===main&&x.st);
- const sc=out.map(x=>x.sc).filter(v=>v!=null),score=sc.length&&!noAge?Math.round(gMean(sc)):null;
+ const sc=out.map(x=>x.sc).filter(v=>v!=null),score=sc.length&&!noAge&&!T.noScore?Math.round(gMean(sc)):null;
  const find=out.filter(x=>x.st&&x.st!=='ok').sort((a,b)=>(a.sc==null?99:a.sc)-(b.sc==null?99:b.sc));
  return {rows:out,lr,score,find,noAge}}
 function mFindTxt(x,test){const s=MS[x.key]||{},v=mFmt(x,s),sd=x.side?jp(x.side):'';
@@ -701,6 +701,7 @@ function mFindTxt(x,test){const s=MS[x.key]||{},v=mFmt(x,s),sd=x.side?jp(x.side)
   case 'trunkLat':return '体を'+sd+'へ倒す動きが小さめです（'+v+'・参考 50°）';
   case 'trunkRot':return '体を'+sd+'へひねる動きが小さめです（'+v+'・参考 40°）';
   case 'elbowExt':return sd+'の肘が伸びきっていません（'+v+'）';
+  case 'hva':return sd+'足の親指が'+(x.st==='wn'?'やや':'')+'外側へ曲がっています（'+v+'・'+hvGrade(x.val)+'）';
   default:if(s.mmt)return (sd?sd+'の':'')+s.l+'が弱めです（MMT '+v+'）';if(s.rom)return (sd?sd+'の':'')+s.l.replace(/（.*$/,'')+'が小さめです（'+v+(s.ref?'・参考 '+s.ref+'°':'')+'）'}
  return s.l+'：'+v}
 /* 可動域の制限と重心の偏りをつなぐ一言 */
@@ -729,13 +730,13 @@ function mCare(mc,C){const w={};const add=(id,v)=>{if(EX[id])w[id]=(w[id]||0)+v}
 
 /* ===== 10. 画面 ===== */
 const MV=v=>MT[st.mc&&st.mc.test]&&MT[st.mc.test].clips.find(c=>c.k===v);
-function newMC(){return {id:uid('m'),test:null,date:new Date().toISOString(),clips:{},res:{},manual:{},ak:null,comment:null,care:null,saved:false,dirty:false,fromHistory:false}}
+function newMC(){return {id:uid('m'),test:null,date:new Date().toISOString(),clips:{},res:{},manual:{},ak:null,hv:null,comment:null,care:null,saved:false,dirty:false,fromHistory:false}}
 function mReady(mc){const T=MT[mc.test];if(!T)return false;if(T.form)return Object.values(mc.manual||{}).some(v=>v!==''&&v!=null)||akHas(mc);const ok=k=>mc.res[k]&&mc.res[k].ok;const req=T.clips.filter(c=>c.req);if(req.length)return req.every(c=>ok(c.k));return T.clips.filter(c=>ok(c.k)).length>=(T.need||1)}
 function vPick(){const p=st.patient;
  return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← 戻る</button><b>'+esc(p.name)+' さん</b><span class="mut">動作分析</span></div><h1>何を調べますか？</h1><p class="lead">動画をスマホで撮ると、AIが体の目印を読み取って、角度・重心・動きのクセを出します。動画は端末の中で解析し、保存はしません（決めのコマの写真だけ暗号化して保存します）。</p>'+
- MGRP.map(([g,t,s])=>'<h2 class="mgh">'+t+'<small>'+s+'</small></h2><div class="mpick">'+Object.keys(MT).filter(k=>MT[k].grp===g).map(k=>{const T=MT[k];return '<button class="mpc" data-act="mPick" data-t="'+k+'"><b>'+T.name+'</b><span>'+T.sub+'</span><small>'+(T.form?'動画なし（先生が入力）':'撮る動画：'+T.clips.map(c=>c.label).join('・'))+'</small></button>'}).join('')+'</div>').join('')+'</div>'}
+ MGRP.map(([g,t,s])=>{const ks=Object.keys(MT).filter(k=>MT[k].grp===g&&(!MT[k].on||MT[k].on()));if(!ks.length)return '';return '<h2 class="mgh">'+t+'<small>'+s+'</small></h2><div class="mpick">'+ks.map(k=>{const T=MT[k];return '<button class="mpc" data-act="mPick" data-t="'+k+'"><b>'+T.name+'</b><span>'+T.sub+'</span><small>'+(T.photo?'撮る写真：足を上から（両足）':T.form?'動画なし（先生が入力）':'撮る動画：'+T.clips.map(c=>c.label).join('・'))+'</small></button>'}).join('')+'</div>'}).join('')+'</div>'}
 function vMotion(){const mc=st.mc;if(!mc||!mc.test)return vPick();const T=MT[mc.test];
- if(T.form)return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← 戻る</button><b>'+esc(st.patient.name)+' さん</b><span class="mut">'+T.name+'</span>'+(mc.fromHistory?'':'<button class="link" data-act="mRepick" style="margin-left:auto">検査を選び直す</button>')+'</div><p class="lead">'+esc(T.sub)+'。</p>'+vMmtForm(mc)+'</div><div class="actbar"><button class="btn pri big" data-act="mToRes"'+(mReady(mc)?'':' disabled')+'>結果を見る</button></div>';if(!T.clips.find(c=>c.k===st.mtab))st.mtab=T.clips[0].k;const k=st.mtab,c=MV(k),cl=mc.clips[k],r=mc.res[k];
+ if(T.form)return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← 戻る</button><b>'+esc(st.patient.name)+' さん</b><span class="mut">'+T.name+'</span>'+(mc.fromHistory?'':'<button class="link" data-act="mRepick" style="margin-left:auto">検査を選び直す</button>')+'</div><p class="lead">'+esc(T.sub)+'。</p>'+(T.view?T.view(mc):vMmtForm(mc))+'</div><div class="actbar"><button class="btn pri big" data-act="mToRes"'+(mReady(mc)?'':' disabled')+'>結果を見る</button></div>';if(!T.clips.find(c=>c.k===st.mtab))st.mtab=T.clips[0].k;const k=st.mtab,c=MV(k),cl=mc.clips[k],r=mc.res[k];
  const tabs='<div class="tabs mtabs" role="tablist" style="grid-template-columns:repeat('+T.clips.length+',minmax(0,1fr))">'+T.clips.map(o=>{const rr=mc.res[o.k];return '<button role="tab" aria-selected="'+(k===o.k)+'" class="tab'+(k===o.k?' on':'')+(rr&&rr.ok?' done':'')+'" data-act="mTab" data-k="'+o.k+'"><b>'+o.label+'</b><small>'+(st.mbusy[o.k]?'解析中…':rr?(rr.ok?'✓ 解析済み':'撮り直しが必要'):(o.req?'未撮影（必須）':'未撮影'))+'</small></button>'}).join('')+'</div>';
  let stage;
  if(st.mbusy[k])stage='<div class="busy"><div><div class="spin"></div><span id="mprog">'+esc(st.mbusy[k].txt)+'</span><div class="gbar"><i id="mbar" style="width:'+Math.round((st.mbusy[k].p||0)*100)+'%"></i></div><p class="note">解析が終わるまで、この画面のままお待ちください。</p><button class="btn" data-act="mCancel">中止する</button></div></div>';
@@ -777,7 +778,7 @@ function mOverlay(ctx,cl,kf,W,H){const p=mRaw(cl,kf.i),M=q=>[q.x/cl.ar*W,q.y*H],
  // ラベルは重ならないように少しずつずらす
  labels.sort((a,b)=>a.y-b.y);let lastY=-1e9;for(const L of labels){const tw=ctx.measureText(L.t).width,ph=fs*0.35,bw=tw+ph*2,bh=fs*1.35;let x=Math.min(Math.max(2,L.x),W-bw-2),y=Math.max(bh/2+2,L.y);if(y-lastY<bh+2)y=lastY+bh+2;if(y>H-bh/2-2)y=H-bh/2-2;lastY=y;
   ctx.fillStyle='rgba(0,0,0,.7)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y-bh/2,bw,bh,bh/2);else ctx.rect(x,y-bh/2,bw,bh);ctx.fill();ctx.fillStyle=L.col;ctx.fillText(L.t,x+ph,y+1)}}
-function mDrawAll(){$$('canvas[data-mkf]').forEach(cv=>{const [k,j]=cv.dataset.mkf.split('|'),mc=st.mc,cl=mc&&mc.clips[k],r=mc&&mc.res[k],kf=r&&r.kf&&r.kf[+j];if(cl&&kf)try{mDrawKF(cv,cl,kf)}catch(e){console.error(e)}})}
+function mDrawAll(){$$('canvas[data-mkf]').forEach(cv=>{const [k,j]=cv.dataset.mkf.split('|'),mc=st.mc,cl=mc&&mc.clips[k],r=mc&&mc.res[k],kf=r&&r.kf&&r.kf[+j];if(cl&&kf)try{mDrawKF(cv,cl,kf)}catch(e){console.error(e)}});try{hvDrawAll()}catch(e){console.error(e)}}
 
 /* 結果の画面 */
 function mPrev(mc){const a=(st.motionList||[]).filter(s=>s.test===mc.test&&s.id!==mc.id&&String(s.date)<String(mc.date)&&s.sum);return a.length?a[0]:null}
@@ -803,7 +804,7 @@ function mTrendItems(mc,C){const H=mHist(mc,C);if(H.ses.length<2)return {H,items
  return {H,items}}
 // 小さな折れ線グラフ（右＝青・左＝オレンジ。線の終わりに「右」「左」と値を書く）
 function mTrendSVG(it,H){const W=320,Hh=118,pl=34,pr=58,pt=12,pb=24,n=H.ses.length,s=MS[it.key]||{},u=it.key==='loadLR'?'%':(s.u||''),dec=s.dec==null?0:s.dec;
- const all=it.ser.flatMap(x=>x.v).filter(v=>v!=null),g=s.hi&&s.good!=null&&!s.info&&it.key!=='loadLR'?s.good:null;let lo=Math.min(...all,g==null?Infinity:g),hi=Math.max(...all,g==null?-Infinity:g);
+ const all=it.ser.flatMap(x=>x.v).filter(v=>v!=null),g=(s.hi||s.foot)&&s.good!=null&&!s.info&&it.key!=='loadLR'?s.good:null;let lo=Math.min(...all,g==null?Infinity:g),hi=Math.max(...all,g==null?-Infinity:g);
  if(hi-lo<(MDIFF[u]||1)*2){const m=(hi+lo)/2,h=(MDIFF[u]||1);lo=m-h;hi=m+h}const pad=(hi-lo)*0.12;lo-=pad;hi+=pad;
  const X=j=>pl+(n===1?0:j*(W-pl-pr)/(n-1)),Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb),f=v=>(dec?v.toFixed(dec):Math.round(v))+u,dt=d=>{const x=new Date(d);return (x.getMonth()+1)+'/'+x.getDate()};
  let h='<svg viewBox="0 0 '+W+' '+Hh+'" class="mtr-svg" role="img" aria-label="'+esc(it.name)+'の変化">';
@@ -830,16 +831,16 @@ function mTrendCard(mc,C){const {H,items}=mTrendItems(mc,C);if(!items.length)ret
 function mChanges(mc,C,n){const {items}=mTrendItems(mc,C),out=[];items.forEach(it=>it.ch.forEach(c=>out.push({it,c})));out.sort((a,b)=>Math.abs(b.c.d)/(MDIFF[b.c.u]||1)-Math.abs(a.c.d)/(MDIFF[a.c.u]||1));
  return out.slice(0,n||5).map(({it,c})=>it.name.replace(/（.*$/,'')+(c.side?'（'+jp(c.side)+'）':'')+' '+c.txt+(c.better==null?'':c.better?'（改善）':'（低下）'))}
 
-function mTable(mc,C,pv){if(!C.rows.length)return '<p class="mut">'+(mc.test==='mmt'?'MMTの入力はありません（AKの記録だけです）。':'測った値がありません。')+'</p>';const rom=mc.test==='rom'||mc.test==='mmt',pr={};if(pv&&pv.sum&&pv.sum.rows)pv.sum.rows.forEach(x=>pr[x.key+'|'+(x.side||'')]=x);
+function mTable(mc,C,pv){if(!C.rows.length)return '<p class="mut">'+(mc.test==='mmt'?'MMTの入力はありません（AKの記録だけです）。':'測った値がありません。')+'</p>';const rom=mc.test==='rom'||mc.test==='mmt'||mc.test==='hv',pr={};if(pv&&pv.sum&&pv.sum.rows)pv.sum.rows.forEach(x=>pr[x.key+'|'+(x.side||'')]=x);
  const keys=[];C.rows.forEach(x=>{if(!keys.includes(x.key))keys.push(x.key)});
  const cell=x=>{if(!x)return '<td class="mut">-</td>';const p=pr[x.key+'|'+(x.side||'')];let d='';if(p&&p.val!=null&&x.val!=null&&!MS[x.key].flag){const dv=x.val-p.val;if(Math.abs(dv)>=1)d='<small class="mdelta">前回 '+mFmt(p)+'</small>'}
-  return '<td><b class="'+(x.st?'s-'+x.st:'')+'">'+esc(mFmt(x))+(x.more?'以上':'')+(x.est?'<small>（目安）</small>':'')+'</b>'+d+'</td>'};
+  return '<td><b class="'+(x.st?'s-'+x.st:'')+'">'+esc(mFmt(x))+(x.more?'以上':'')+(x.est?'<small>（目安）</small>':'')+'</b>'+(x.key==='hva'&&x.val!=null?'<small>'+esc(hvGrade(x.val))+'</small>':'')+d+'</td>'};
  const hasSide=k=>C.rows.some(x=>x.key===k&&x.side&&(MS[k].rom||['kneeIn','holdTime','sway','pelDrop','heelReps','heelHt'].includes(k)));
  let h='<table class="mtbl"><thead><tr><th>項目</th>'+(rom?'<th>右</th><th>左</th><th>参考</th>':'<th>結果</th><th>判定</th>')+'</tr></thead><tbody>';
  for(const k of keys){const s=MS[k],xs=C.rows.filter(x=>x.key===k);
-  if(rom&&(s.rom||s.mmt)){const R=xs.find(x=>x.side==='R'),L=xs.find(x=>x.side==='L'),one=xs.find(x=>!x.side);
+  if(rom&&(s.rom||s.mmt||s.foot)){const R=xs.find(x=>x.side==='R'),L=xs.find(x=>x.side==='L'),one=xs.find(x=>!x.side);
    if(one)h+='<tr><th>'+esc(s.l)+'</th><td colspan="2"><b class="'+(one.st?'s-'+one.st:'')+'">'+esc(mFmt(one))+'</b></td><td class="mut">'+(s.ref!=null?s.ref+(s.u==='°'?'°':''):'-')+'</td></tr>';
-   else{const lr=C.lr.find(z=>z.key===k);h+='<tr><th>'+esc(s.l)+(lr?'<small class="s-'+lr.st+'">左右差 '+lr.d+(lr.u||'°')+'</small>':'')+'</th>'+cell(R)+cell(L)+'<td class="mut">'+(s.ref!=null?s.ref+(s.u==='°'?'°':''):'-')+'</td></tr>'}}
+   else{const lr=C.lr.find(z=>z.key===k);h+='<tr><th>'+esc(s.l)+(lr?'<small class="s-'+lr.st+'">左右差 '+lr.d+(lr.u||'°')+'</small>':'')+'</th>'+cell(R)+cell(L)+'<td class="mut">'+(s.refTxt?s.refTxt:s.ref!=null?s.ref+(s.u==='°'?'°':''):'-')+'</td></tr>'}}
   else if(hasSide(k)&&!rom){xs.forEach(x=>{h+='<tr><th>'+esc(s.l)+'<small>'+jp(x.side)+'</small></th>'+cell(x)+'<td>'+(x.st?'<span class="badge b-'+x.st+'">'+({ok:'良好',wn:'注意',ng:'要改善'})[x.st]+'</span>':'')+'</td></tr>'})}
   else xs.forEach(x=>{const extra=k==='cs30Reps'&&x.grade?'<small>5段階評価 '+x.grade+'（'+CSG[x.grade]+'）</small>':k==='loadLR'?'<small>右 '+x.pR+'%・左 '+(100-x.pR)+'%'+(x.rise?'（立ち上がる時）':'')+'</small>':k==='comAP'?'<small>かかとから'+Math.round(x.val)+'%</small>':'';
    h+='<tr><th>'+esc(s.l)+extra+'</th>'+(rom?'<td colspan="2">'+cell(x).replace(/^<td>|<\/td>$/g,'')+'</td><td class="mut">'+(k==='comAP'?'40%前後':'-')+'</td>':cell(x)+'<td>'+(x.st?'<span class="badge b-'+x.st+'">'+({ok:'良好',wn:'注意',ng:'要改善'})[x.st]+'</span>':'')+'</td>')+'</tr>'})}
@@ -854,7 +855,7 @@ function vMotionRes(){const mc=st.mc,T=MT[mc.test],C=mCombine(mc),pv=mPrev(mc),c
  return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← '+(mc.fromHistory?'患者さんの画面':T.form?'入力に戻る':'撮影に戻る')+'</button><b>'+esc(st.patient.name)+' さん</b><span class="mut">'+T.name+'・'+fmtDT(mc.date)+'</span></div>'+
  '<div class="card mhead"><div><h1>'+T.name+'の結果</h1><p class="mut">'+esc(T.sub)+'</p></div>'+(sc!=null?'<div class="mscore s-'+band(sc)+'"><b>'+sc+'</b><small>点</small>'+(pv&&pv.sum&&pv.sum.score!=null?'<span>前回 '+pv.sum.score+'点</span>':'')+'</div>':'')+'</div>'+
  (C.find.length||C.lr.length||link?'<div class="card"><h2>気になったポイント</h2><ul class="mfind">'+C.find.map(x=>'<li class="'+x.st+'"><b>'+esc(mFindTxt(x,mc.test))+'</b><small>'+esc(MXT[x.key]||'')+'</small></li>').join('')+C.lr.map(x=>'<li class="'+x.st+'"><b>'+esc(MS[x.key].l.replace(/（.*$/,''))+'に左右差があります（'+jp(x.low)+'が'+(x.u==='段階'?x.d+'段階低い':x.u==='回'?x.d+'回少ない':x.d+'°小さい')+'）</b></li>').join('')+(link?'<li class="info"><b>'+esc(link)+'</b></li>':'')+'</ul></div>':'<div class="card"><p>大きく気になるポイントはありませんでした。</p></div>')+
- '<div class="card"><h2>'+(mc.test==='rom'?'関節の動く範囲と重心':mc.test==='mmt'?'筋力検査（MMT）':'測った値')+'</h2>'+mTable(mc,C,pv)+(C.noAge?'<p class="warn">年代'+(mc.test==='cs30'?'と性別':'')+'を患者さんの情報に入れると、同年代の基準で判定と点数が出ます。</p>':'')+(mc.test==='mmt'?'<p class="note">5＝正常、4＝ある程度の抵抗に勝てる、3＝重力に逆らって動かせる、2＝重力を除けば動かせる、1＝収縮だけ、0＝収縮なし。<button class="link" data-act="mToMotion">値を直す</button></p>':'')+(mc.test==='rom'?'<p class="note">参考は、日本整形外科学会・日本リハビリテーション医学会の「関節可動域表示ならびに測定法」の参考可動域です。このアプリの値は、自分で動かした範囲を動画から測ったもので、測り方が同じではありません。判定はこのアプリの目安です。</p>':'')+'</div>'+(mc.test==='mmt'?mAkCard(mc):'')+mTrendCard(mc,C)+(mc.test==='rom'?mManCard(mc):'')+
+ '<div class="card"><h2>'+(mc.test==='rom'?'関節の動く範囲と重心':mc.test==='mmt'?'筋力検査（MMT）':mc.test==='hv'?'外反母趾角（足の写真）':'測った値')+'</h2>'+mTable(mc,C,pv)+(C.noAge?'<p class="warn">年代'+(mc.test==='cs30'?'と性別':'')+'を患者さんの情報に入れると、同年代の基準で判定と点数が出ます。</p>':'')+(mc.test==='mmt'?'<p class="note">5＝正常、4＝ある程度の抵抗に勝てる、3＝重力に逆らって動かせる、2＝重力を除けば動かせる、1＝収縮だけ、0＝収縮なし。<button class="link" data-act="mToMotion">値を直す</button></p>':'')+(mc.test==='rom'?'<p class="note">参考は、日本整形外科学会・日本リハビリテーション医学会の「関節可動域表示ならびに測定法」の参考可動域です。このアプリの値は、自分で動かした範囲を動画から測ったもので、測り方が同じではありません。判定はこのアプリの目安です。</p>':'')+(mc.test==='hv'?'<p class="note">レントゲンでは20〜30°が軽度、30〜40°が中等度、40°以上が重度です。写真の値は目安です（レントゲンと10°ほど違うことがあります）。<button class="link" data-act="mToMotion">点を直す</button></p></div>'+hvPhotoCard(mc):'</div>')+(mc.test==='mmt'?mAkCard(mc):'')+mTrendCard(mc,C)+(mc.test==='rom'?mManCard(mc):'')+
  (kfs.length?'<div class="card"><h2>決めのコマ</h2><div class="mkfs">'+kfs.join('')+'</div><p class="note">線の色：<b class="s-ok">緑＝良好</b>・<b class="s-wn">黄＝注意</b>・<b class="s-ng">赤＝要改善</b>。数字はそのコマで測った角度です。</p></div>':'')+
  (care.length?'<div class="card"><h2>おすすめのセルフケア</h2><ol class="mcare">'+care.map(id=>{const e=EX[id];return '<li><b>'+esc(e[0])+'</b><small>'+esc(e[1])+'</small><p>'+esc(e[2])+'</p><span class="mut">'+esc(e[3])+'</span></li>'}).join('')+'</ol></div>':'')+
  (XV.motionProducts?XV.motionProducts(C.rows):'')+(XV.motionTech?XV.motionTech(mc,C):'')+'<div class="card"><h2>先生のコメント</h2><textarea id="mcomment" rows="3" placeholder="患者さんに伝えたいこと（レポートに載ります）">'+esc(mc.comment||'')+'</textarea></div>'+mRefCard(mc.test)+
@@ -871,15 +872,167 @@ ORDERK.push(...MMTL.flatMap(([g,a])=>a.map(x=>'mmt_'+x[0])),'mmt_grip','cs30Reps
 MREF.push(['徒手筋力検査（MMT）','DanielsとWorthinghamの徒手筋力検査法の6段階（5＝正常、4＝ある程度の抵抗に勝てる、3＝重力に逆らって全範囲を動かせる、2＝重力を除けば動かせる、1＝筋の収縮だけ、0＝収縮なし）で記録します。このアプリでは5を良好、4を注意、3以下を要改善とし、左右で1段階以上の差があるものを左右差として出します。'],
  ['30秒いす立ち上がり（CS-30）','中谷敏昭ほか（2003）の年代・性別ごとの5段階評価を使っています。「ふつう（評価3）」以上を良好、「やや劣っている（評価2）」を注意、「劣っている（評価1）」を要改善としています。60代・70代は、前半（60〜64歳など）と後半の基準の平均です。年代を入れていない時は、判定を出しません。'],
  ['片脚かかと上げ','健康な成人では約25回が目安とされます（Lunsford & Perry 1995。Sleeswijk Visserほか 2025の500人の中央値も25回）。60歳以上の平均は約12回というまとめがあります（Bohannon 2022）。このアプリでは、60歳未満は25回、60歳以上は12回を良好の目安にし、左右で1割以上の差がある時を左右差としています。研究では10°の傾斜台の上で、1秒に1回のペースで測ります。']);
-function mRefCard(test){const show0=test==='mmt'?[6]:test==='cs30'?[7,1]:test==='heel'?[8]:test==='rom'?[0,1]:test==='land'?[2,3,1]:test==='sts'?[4,2,1]:test==='stand'?[5,1]:[2,1];
+function mRefCard(test){const show0=test==='hv'?[HV_REF]:test==='mmt'?[6]:test==='cs30'?[7,1]:test==='heel'?[8]:test==='rom'?[0,1]:test==='land'?[2,3,1]:test==='sts'?[4,2,1]:test==='stand'?[5,1]:[2,1];
  // 学習機能で追加した根拠（対象の検査が書いてあるもの）も出す
  const show=show0.concat(MREF.map((m,i)=>m[2]&&m[2].includes(test)&&!show0.includes(i)?i:-1).filter(i=>i>=0));
  return '<details class="card gref"><summary><b>判定の基準と根拠</b><span class="mut">（タップで開く）</span></summary><ul class="mlist">'+show.map(i=>'<li><div><b>'+MREF[i][0]+'</b><small>'+MREF[i][1]+'</small></div></li>').join('')+'</ul></details>'}
 
+/* ===== 16. 外反母趾角：足を上から撮った写真に点を打って、親指の曲がりの角度を測る =====
+   足の内側のふちの線（① 舟状骨の出っ張り → ② 親指の付け根の出っ張り）と、親指の内側のふちの線（② → ③ 親指の関節の内側）のなす角。
+   スマホの写真で測る方法（Cakarほか 2023 の margo medialis pedis 法）。くり返し測った値の一致度は高いが、
+   レントゲンの外反母趾角とは1人ずつでは±9°ほどの差が出ることがあるため、ふるい分けと経過を見る目安として使う。 */
+const HV_CLINICS=['hosaka','hissho'];// 外反母趾角を出す院（院の設定 settings.hv が true なら出す・false なら出さない）
+const hvOn=()=>{try{if(isDemo())return false;if(Store.mode!=='cloud')return true;const c=CL.clinic;if(!c)return false;const s=(c.settings||{}).hv;if(s===false)return false;return s===true||HV_CLINICS.includes(c.code)}catch(e){return false}};
+MGRP.splice(MGRP.findIndex(g=>g[0]==='str')+1,0,['foot','足','足の写真から、外反母趾の角度を測る']);
+MT.hv={name:'外反母趾角',grp:'foot',sub:'足を上から撮った写真に点を打って、親指の曲がりの角度を左右で測る',form:1,photo:1,noScore:1,clips:[],on:hvOn,view:mc=>vHvForm(mc)};
+MS.hva={l:'外反母趾角（足の写真）',u:'°',good:15,bad:19,dec:0,foot:1,refTxt:'〜15°',ex:['toeAbd','hohmann','toeJank','towelG']};
+MXT.hva='親指の付け根から先が、小指の側へ曲がっている角度です（足の写真で測った目安）。レントゲンでは20°以上が外反母趾とされ、20〜30°が軽度、30〜40°が中等度、40°以上が重度です。写真の値はレントゲンと10°ほど違うことがあるため、同じ撮り方で変化を追う目安にしてください。';
+ORDERK.push('hva');
+Object.assign(EX,{
+ toeAbd:['親指を開く運動（母趾外転筋）','親指をまっすぐの位置へ戻す筋力','椅子に座って足を床につける。ほかの指は動かさずに、親指だけを内側（もう片方の足の方）へ開いて5秒止める。できない時は、手で親指を開いた位置に持っていき、手をはなして5秒保つ。','10回×2セット'],
+ hohmann:['ホーマン体操','親指をまっすぐに戻す動きと、付け根の関節のやわらかさ','両足の親指に太めの輪ゴム（ゴムバンド）をかける。かかとをつけたまま、つま先を外へ開いてゴムを引っぱり、5秒止めてゆっくり戻す。','10回×2セット'],
+ toeJank:['足指じゃんけん','足の指を動かす力と、指のあいだを広げる','座って、足の指でグー（指を丸める）・チョキ（親指を上げて、ほかの指を下げる）・パー（指を大きく開く）を、それぞれ5秒ずつ。','5回×2セット'],
+ towelG:['タオルギャザー','足の指と土踏まずの筋力','椅子に座り、床に広げたタオルを足の指でたぐり寄せる。かかとは床につけたまま。','左右10回ずつ']});
+const HV_REF=MREF.push(['外反母趾角（足の写真）','日本整形外科学会・日本足の外科学会の外反母趾診療ガイドラインでは、立った状態のレントゲンで、親指の骨（基節骨）と付け根の骨（第1中足骨）のなす角が20°以上を外反母趾とし、20〜30°を軽度、30〜40°を中等度、40°以上を重度としています。正常はおおむね15°未満とされるため、このアプリでは15°以下を良好、16〜19°を注意、20°以上を要改善の目安にしています。角度は、立った状態の足を上から撮った写真で、足の内側のふち（舟状骨の出っ張り〜親指の付け根の出っ張り）と親指の内側のふちのなす角として測ります（Cakarほか 2023 の方法）。この方法は、同じ人・別の人がくり返し測っても値がよく一致し、平均はレントゲンとほぼ同じでしたが、1人ずつでは±9°ほどの差が出ることがあります。診断ではなく、ふるい分けと、同じ撮り方での経過を見る目安として使ってください。'])-1;
+const HVP=['舟状骨の出っ張り（内くるぶしの前下）','親指の付け根の出っ張り（内側でいちばん出ているところ）','親指の内側のふち（指の関節の横）'];
+const HVN=['①','②','③'];
+const HVC={R:'#257de0',L:'#f47230'};
+function hvGrade(v){if(v==null||!isFinite(v))return '';if(v<-5)return '内反';if(v<=15)return '正常';if(v<20)return '境界';if(v<30)return '軽度';if(v<40)return '中等度';return '重度'}
+// 点：[①舟状骨, ②親指の付け根, ③親指の内側]（写真の幅・高さに対する割合）。ar＝写真の横÷縦
+// 上から見た右足は、足先の向きを時計回りに90°回すと小指側になる（左足は反対）。親指が小指側へ曲がるほどプラス
+function hvAngle(pts,sd,ar){if(!pts||pts.length<3||!ar)return null;const P=pts.map(q=>[q[0]*ar,q[1]]),d1=[P[1][0]-P[0][0],P[1][1]-P[0][1]],d2=[P[2][0]-P[1][0],P[2][1]-P[1][1]];
+ if(Math.hypot(d1[0],d1[1])<0.01||Math.hypot(d2[0],d2[1])<0.01)return null;
+ const a=Math.atan2(d1[0]*d2[1]-d1[1]*d2[0],d1[0]*d2[0]+d1[1]*d2[1])*180/Math.PI;return sd==='L'?-a:a}
+const hvAr=mc=>mc.hv&&mc.hv.ar?mc.hv.ar:(mc.hvImg?mc.hvImg.width/mc.hvImg.height:null);
+function hvApply(mc){const H=mc.hv;if(!H)return;mc.manual=mc.manual||{};['R','L'].forEach(sd=>{const a=hvAngle(H.pts[sd],sd,hvAr(mc));if(a==null)delete mc.manual['hva|'+sd];else mc.manual['hva|'+sd]=Math.round(a)});if(mc.saved)mc.dirty=true}
+const hvDone=(H,sd)=>!!(H&&H.pts&&H.pts[sd]&&H.pts[sd].length>=3);
+// 線と点を描く（編集画面・結果の写真・レポートで共通）。toScr：写真の割合 → 画面の座標
+function hvPaint(ctx,H,toScr,o){o=o||{};const u=o.scale||1,lw=Math.max(2,2.6*u),pr=(o.pr||9)*u,fs=Math.round(13*u);
+ ['R','L'].forEach(sd=>{const a=(H.pts[sd]||[]);if(!a.length)return;const P=a.map(toScr),col=HVC[sd];ctx.save();ctx.globalAlpha=o.cur&&o.cur!==sd?0.55:1;ctx.lineCap='round';
+  const seg=(p,q,dash)=>{ctx.setLineDash(dash?[lw*2.2,lw*2]:[]);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=lw+2.5*u;ctx.stroke();ctx.strokeStyle=dash?'#ffffff':col;ctx.lineWidth=lw;ctx.stroke()};
+  if(P.length>=2)seg(P[0],P[1]);
+  if(P.length>=3){const v1=[P[1][0]-P[0][0],P[1][1]-P[0][1]],n1=Math.hypot(v1[0],v1[1])||1,v2=[P[2][0]-P[1][0],P[2][1]-P[1][1]],n2=Math.hypot(v2[0],v2[1])||1,L=n2*1.15;
+   seg(P[1],[P[1][0]+v1[0]/n1*L,P[1][1]+v1[1]/n1*L],true);seg(P[1],P[2]);
+   const a1=Math.atan2(v1[1],v1[0]),a2=Math.atan2(v2[1],v2[0]);let da=a2-a1;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const R=Math.min(n2*0.55,46*u);
+   ctx.setLineDash([]);ctx.beginPath();ctx.arc(P[1][0],P[1][1],R,a1,a1+da,da<0);ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1.5,1.8*u);ctx.stroke();
+   const ang=hvAngle(a,sd,o.ar);if(ang!=null){const t=jp(sd)+' '+Math.round(ang)+'°';
+    ctx.font='700 '+fs+'px system-ui,sans-serif';ctx.textBaseline='middle';const tw=ctx.measureText(t).width+fs*0.9,th=fs*1.6,ux=v2[0]/n2,uy=v2[1]/n2,dd=pr+Math.abs(ux)*tw/2+Math.abs(uy)*th/2+4*u;let lx=P[2][0]+ux*dd,ly=P[2][1]+uy*dd;
+    if(o.box){lx=clamp(lx,tw/2+2,o.box[0]-tw/2-2);ly=clamp(ly,th/2+2,o.box[1]-th/2-2)}const bx=lx-tw/2,by=ly-th/2;
+    ctx.fillStyle='rgba(0,0,0,.72)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,tw,th,th/2);else ctx.rect(bx,by,tw,th);ctx.fill();ctx.fillStyle='#ffffff';ctx.fillText(t,bx+fs*0.45,ly+0.5)}}
+  P.forEach((q,i)=>{ctx.setLineDash([]);ctx.beginPath();ctx.arc(q[0],q[1],pr,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=Math.max(1.5,2*u);ctx.strokeStyle='#ffffff';ctx.stroke();
+   ctx.fillStyle='#ffffff';ctx.font='700 '+Math.round(pr*1.15)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i+1),q[0],q[1]+0.5);ctx.textAlign='start'});
+  ctx.restore()})}
+// 撮り方の図（右足を上から見たところ）
+function hvDiagram(){const N=[70,150],M=[50,94],H=[64,46],v1=[M[0]-N[0],M[1]-N[1]],n1=Math.hypot(v1[0],v1[1]),E=[M[0]+v1[0]/n1*52,M[1]+v1[1]/n1*52];
+ return '<svg class="hvdia" viewBox="0 0 200 258" role="img" aria-label="点を打つ場所：右足を上から見た図。①舟状骨の出っ張り、②親指の付け根の出っ張り、③親指の内側のふち">'+
+  '<path class="hvft" d="M62,62 C52,70 47,82 50,94 C53,106 60,118 64,132 C67,142 70,150 70,158 C70,180 66,205 74,226 C82,244 112,246 122,230 C132,212 140,180 150,140 C158,110 162,88 160,70 C156,58 140,50 120,48 C100,46 78,50 62,62 Z"/>'+
+  '<ellipse class="hvft" cx="77" cy="36" rx="13" ry="24" transform="rotate(20 77 36)"/><ellipse class="hvft" cx="104" cy="34" rx="8" ry="13"/><ellipse class="hvft" cx="121" cy="40" rx="7.5" ry="12"/><ellipse class="hvft" cx="137" cy="49" rx="7" ry="11"/><ellipse class="hvft" cx="151" cy="62" rx="6.5" ry="10"/>'+
+  '<line class="hvdl" x1="'+N[0]+'" y1="'+N[1]+'" x2="'+M[0]+'" y2="'+M[1]+'"/><line class="hvdl hvdd" x1="'+M[0]+'" y1="'+M[1]+'" x2="'+E[0].toFixed(1)+'" y2="'+E[1].toFixed(1)+'"/><line class="hvdl" x1="'+M[0]+'" y1="'+M[1]+'" x2="'+H[0]+'" y2="'+H[1]+'"/>'+
+  [N,M,H].map((p,i)=>'<circle class="hvdp" cx="'+p[0]+'" cy="'+p[1]+'" r="7"/><text class="hvdn" x="'+p[0]+'" y="'+(p[1]+0.5)+'">'+(i+1)+'</text>').join('')+
+  (()=>{const u=(a,b)=>{const d=[b[0]-a[0],b[1]-a[1]],n=Math.hypot(d[0],d[1]);return [d[0]/n,d[1]/n]},u1=u(N,M),u2=u(M,H),r=24,A=[M[0]+u1[0]*r,M[1]+u1[1]*r],B=[M[0]+u2[0]*r,M[1]+u2[1]*r];return '<path class="hvda" d="M'+A[0].toFixed(1)+','+A[1].toFixed(1)+' A'+r+','+r+' 0 0 1 '+B[0].toFixed(1)+','+B[1].toFixed(1)+'"/>'})()+'<text class="hvdt" x="6" y="54">角度</text><text class="hvdt" x="4" y="254">右足（上から見たところ）</text></svg>'}
+const HV_TIPS=['素足で、足を腰幅（こぶし1つ分）に開いて、まっすぐ立ってもらう（体重は両足に均等に）','足の正面にしゃがみ、スマホを足の甲と平行になるように持って、真上に近い角度から撮る。両足の指先から、くるぶしの前まで入るように','舟状骨の出っ張りを指でさわって確かめ、シールやペンで印をつけておくと、写真で点を打ちやすくなります','床は無地のところで。足のふちに影がかからないよう、明るい場所で撮る'];
+function vHvForm(mc){const H=mc.hv,img=mc.hvImg,m=mc.manual||{},pv=mPrev(mc),pr={};if(pv&&pv.sum&&pv.sum.rows)pv.sum.rows.forEach(x=>pr[x.key+'|'+(x.side||'')]=x);
+ const files='<input type="file" id="hvCam" accept="image/*" capture="environment" class="vh" tabindex="-1"><input type="file" id="hvFile" accept="image/*" class="vh" tabindex="-1">';
+ const val=sd=>{const v=m['hva|'+sd],p=pr['hva|'+sd];return (v!=null&&v!==''?'<b class="s-'+(mJudge(+v,MS.hva)||'')+'">'+esc(String(v))+'°</b><small>'+esc(hvGrade(+v))+'</small>':'<span class="mut">－</span>')+(p&&p.val!=null?'<small class="mut">前回 '+Math.round(p.val)+'°</small>':'')};
+ const guide='<div class="hvguide">'+hvDiagram()+'<div class="hvlegend"><ol>'+HVP.map((t,i)=>'<li>'+esc(t)+'</li>').join('')+'</ol><p class="mut">左足は左右反対の形で、同じ順に打ちます</p></div></div>';
+ if(img&&H){const neg=['R','L'].some(sd=>{const a=hvAngle(H.pts[sd],sd,hvAr(mc));return a!=null&&a<-5});
+  return files+'<div class="card"><h2>足の写真</h2><canvas class="hvprev" data-hvprev="1" width="10" height="10" role="img" aria-label="足の写真と、測った線"></canvas>'+
+   '<table class="mtbl hvval"><thead><tr><th>外反母趾角</th><th>右足</th><th>左足</th></tr></thead><tbody><tr><th>写真から<small>目安 15°以下</small></th><td>'+val('R')+'</td><td>'+val('L')+'</td></tr></tbody></table>'+
+   (neg?'<div class="warn">親指が内側へ曲がる形（内反）になっています。右足と左足の点を取り違えていないか確認してください（点を打つ画面の「右と左を入れかえる」で直せます）。</div>':'')+
+   (!hvDone(H,'R')||!hvDone(H,'L')?'<p class="mut">'+(['R','L'].filter(sd=>!hvDone(H,sd)).map(jp).join('・'))+'足の点がまだです（片足だけでも結果は出せます）。</p>':'')+
+   '<div class="edbar"><button class="btn pri" data-act="hvEdit">点を打つ・直す</button><button class="btn" data-act="hvShoot">撮り直す</button><label class="btn" for="hvFile">別の写真を選ぶ</label><button class="btn" data-act="hvDelPhoto">写真を消す</button></div></div>'+
+   '<details class="card"><summary><b>点を打つ場所</b><span class="mut">（タップで開く）</span></summary>'+guide+'</details>'}
+ const inp=sd=>'<input type="number" inputmode="numeric" step="1" min="-30" max="80" data-mman="hva|'+sd+'" value="'+esc(m['hva|'+sd]==null?'':String(m['hva|'+sd]))+'" aria-label="外反母趾角 '+jp(sd)+'足">°'+(pr['hva|'+sd]&&pr['hva|'+sd].val!=null?'<small class="mut">前回 '+Math.round(pr['hva|'+sd].val)+'°</small>':'');
+ return files+'<div class="card mguide"><h2>足の撮り方</h2><ul>'+HV_TIPS.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+guide+
+  '<div class="gbtns"><button class="btn pri big" data-act="hvShoot">足の写真を撮る</button><label class="btn big" for="hvFile">撮った写真を選ぶ</label></div>'+
+  '<p class="note">写真を撮ると、点を打つ画面が開きます。右足 ①→②→③、左足 ①→②→③ の順にタップすると、角度が出ます。</p></div>'+
+  (H&&(H.pts.R.length||H.pts.L.length)?'<p class="note">この記録の写真は、この端末では開けません（測った値はそのまま残っています）。</p>':'')+
+  '<details class="card"'+(m['hva|R']!=null||m['hva|L']!=null?' open':'')+'><summary><b>写真を使わずに値を入れる</b><span class="mut">（角度計やレントゲンで測った時）</span></summary><table class="mtbl mman"><thead><tr><th>項目</th><th>右</th><th>左</th></tr></thead><tbody><tr><th>外反母趾角</th><td>'+inp('R')+'</td><td>'+inp('L')+'</td></tr></tbody></table></details>'}
+// 結果の画面の写真のカード
+function hvPhotoCard(mc){if(!mc.hv)return '';const has=['R','L'].some(sd=>(mc.hv.pts[sd]||[]).length);if(!has)return '';
+ return '<div class="card"><h2>足の写真</h2>'+(mc.hvImg?'<canvas class="hvprev" data-hvprev="1" width="10" height="10" role="img" aria-label="足の写真と、測った線"></canvas>':'<p class="mut">'+(canPhoto()&&(mc.kfn||[]).includes('hv')?'写真を読み込んでいます…':'この記録の写真は、この端末では開けません（測った値だけ表示しています）。')+'</p>')+
+  '<p class="note"><b style="color:'+HVC.R+'">青＝右足</b>・<b style="color:'+HVC.L+'">オレンジ＝左足</b>。① 舟状骨の出っ張り、② 親指の付け根の出っ張り、③ 親指の内側のふち。白い点線は足の内側のふちの延長で、親指のふちとの開きが外反母趾角です。<button class="link" data-act="mToMotion">点を直す</button></p></div>'}
+// 点のまわり（足の内側半分〜親指）を切り出す範囲（写真のピクセル）。点がない時は写真全体
+function hvCrop(mc){const img=mc.hvImg,W=img.width,H=img.height,a=['R','L'].flatMap(sd=>(mc.hv&&mc.hv.pts[sd])||[]).map(q=>[q[0]*W,q[1]*H]);if(a.length<2)return {x:0,y:0,w:W,h:H};
+ let x0=Math.min(...a.map(q=>q[0])),x1=Math.max(...a.map(q=>q[0])),y0=Math.min(...a.map(q=>q[1])),y1=Math.max(...a.map(q=>q[1]));const m=Math.max(x1-x0,y1-y0,Math.min(W,H)*0.25)*0.6;
+ x0=Math.max(0,x0-m);x1=Math.min(W,x1+m);y0=Math.max(0,y0-m);y1=Math.min(H,y1+m);// 縦横比は 3:4〜4:3 におさめる
+ let w=x1-x0,h=y1-y0;if(w/h>4/3){const nh=Math.min(H,w*3/4),c=(y0+y1)/2;y0=clamp(c-nh/2,0,H-nh);h=nh}else if(h/w>4/3){const nw=Math.min(W,h*3/4),c=(x0+x1)/2;x0=clamp(c-nw/2,0,W-nw);w=nw}return {x:x0,y:y0,w,h}}
+function hvDrawCrop(x,mc,px,py,w,h,o){const img=mc.hvImg,c=hvCrop(mc),W=img.width,H=img.height;x.drawImage(img,c.x,c.y,c.w,c.h,px,py,w,h);hvPaint(x,mc.hv,q=>[px+(q[0]*W-c.x)/c.w*w,py+(q[1]*H-c.y)/c.h*h],Object.assign({ar:hvAr(mc)},o))}
+function hvDrawAll(){const mc=st.mc;if(!mc||!mc.hvImg||!mc.hv)return;$$('canvas[data-hvprev]').forEach(cv=>{const c=hvCrop(mc),ar=c.w/c.h,box=cv.parentElement;let w=Math.max(160,Math.min((box&&box.clientWidth)||320,560)),h=w/ar;if(h>520){h=520;w=h*ar}
+ const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=Math.round(w)+'px';cv.style.height=Math.round(h)+'px';const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ hvDrawCrop(x,mc,0,0,w,h,{scale:Math.max(0.85,w/380),pr:8,box:[w,h]})})}
+// 点を打つ画面（全画面）。1本指：タップで点を打つ・点をドラッグで動かす（拡大中は写真を動かす）。2本指：拡大・移動
+const HVE={el:null,sd:'R',lay:null,draw:null};
+const hvNext=H=>['R','L'].find(sd=>!hvDone(H,sd))||null;
+function hvEdOpen(sd){hvEdClose();const mc=st.mc;if(!mc||!mc.hvImg||!mc.hv)return;const H=mc.hv,img=mc.hvImg,ar=img.width/img.height;HVE.sd=sd||hvNext(H)||'R';
+ const el=document.createElement('div');el.className='grec hved';el.setAttribute('role','dialog');el.setAttribute('aria-label','外反母趾角：足の写真に点を打つ');
+ el.innerHTML='<div class="grtop"><span><b>外反母趾角</b>　足の写真に点を打つ</span><button class="grx" type="button" data-act="hvEdDone">✓ 決定</button></div>'+
+  '<div class="grstage"><canvas id="hvCv" style="display:block;touch-action:none"></canvas></div>'+
+  '<div class="grbot"><p id="hvInfo" class="hvinfo" aria-live="polite"></p><div class="hvbtns"><div class="hvseg" role="group" aria-label="点を打つ足"><button class="grx" type="button" data-act="hvSide" data-s="R">右足</button><button class="grx" type="button" data-act="hvSide" data-s="L">左足</button></div>'+
+  '<button class="grx" type="button" data-act="hvRedo">この足を打ち直す</button><button class="grx" type="button" data-act="hvFit" id="hvFitB" hidden>全体を表示</button><button class="grx" type="button" data-act="hvSwap" id="hvSwapB" hidden>右と左を入れかえる</button></div></div>';
+ document.body.appendChild(el);HVE.el=el;document.documentElement.classList.add('grlock');setTimeout(()=>NAV.arm(),0);
+ const cv=el.querySelector('#hvCv'),sg=el.querySelector('.grstage'),V={W:1,H:1,r:1,k0:1,s:1,ox:0,oy:0};
+ const iw=()=>img.width*V.k0*V.s,ih=()=>img.height*V.k0*V.s;
+ const fit=()=>{V.ox=(V.W-iw())/2;V.oy=(V.H-ih())/2};
+ const clampV=()=>{V.ox=iw()<=V.W?(V.W-iw())/2:clamp(V.ox,V.W-iw(),0);V.oy=ih()<=V.H?(V.H-ih())/2:clamp(V.oy,V.H-ih(),0)};
+ const toImg=(x,y)=>[(x-V.ox)/iw(),(y-V.oy)/ih()],toScr=q=>[V.ox+q[0]*iw(),V.oy+q[1]*ih()];
+ const draw=lp=>{const x=cv.getContext('2d');x.setTransform(V.r,0,0,V.r,0,0);x.fillStyle='#000';x.fillRect(0,0,V.W,V.H);x.drawImage(img,V.ox,V.oy,iw(),ih());
+  const o={cur:HVE.sd,ar,scale:1,box:[V.W,V.H]};hvPaint(x,H,toScr,o);
+  if(lp){const R=Math.min(70,V.W*0.22),z=2.5,cx=(lp.x<V.W/2&&lp.y<V.H*0.45)?V.W-R-10:R+10,cy=R+10;
+   x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.fillStyle='#000';x.fillRect(cx-R,cy-R,R*2,R*2);x.translate(cx,cy);x.scale(z,z);x.translate(-lp.x,-lp.y);x.drawImage(img,V.ox,V.oy,iw(),ih());hvPaint(x,H,toScr,Object.assign({},o,{scale:1/z,box:null}));x.restore();
+   x.beginPath();x.arc(cx,cy,R,0,7);x.lineWidth=3;x.strokeStyle=HVC[HVE.sd];x.stroke();x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(cx-10,cy);x.lineTo(cx+10,cy);x.moveTo(cx,cy-10);x.lineTo(cx,cy+10);x.stroke()}};
+ const lay=()=>{V.W=Math.max(1,sg.clientWidth);V.H=Math.max(1,sg.clientHeight);V.r=Math.min(2,window.devicePixelRatio||1);const k=Math.min(V.W/img.width,V.H/img.height),c0=[V.W/2,V.H/2],q=V.k0?toImg(c0[0],c0[1]):[0.5,0.5];V.k0=k;
+  cv.style.width=V.W+'px';cv.style.height=V.H+'px';cv.width=Math.round(V.W*V.r);cv.height=Math.round(V.H*V.r);if(V.s===1)fit();else{V.ox=c0[0]-q[0]*iw();V.oy=c0[1]-q[1]*ih();clampV()}draw();hvInfo()};
+ HVE.lay=lay;HVE.draw=draw;HVE.fit=()=>{V.s=1;fit();draw();hvInfo()};HVE.zoomed=()=>V.s>1.01;
+ const pos=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+ const ptrs=new Map();let drag=null,tap=null,pin=null,gest=false;
+ const place=p=>{const q=toImg(p.x,p.y);if(q[0]<0||q[0]>1||q[1]<0||q[1]>1)return;let sd=HVE.sd;if(hvDone(H,sd)){const o=hvNext(H);if(!o){toast('点は指で動かせます。打ち直す時は「この足を打ち直す」を押してください');return}sd=o;HVE.sd=o}
+  H.pts[sd].push([q[0],q[1]]);if(mc.saved)mc.dirty=true;
+  if(hvDone(H,sd)){const a=hvAngle(H.pts[sd],sd,ar),o=hvNext(H);if(o){HVE.sd=o;toast(jp(sd)+'足 '+(a==null?'-':Math.round(a)+'°')+'。次は'+jp(o)+'足です')}else toast(jp(sd)+'足 '+(a==null?'-':Math.round(a)+'°')+'。点は指で動かせます')}};
+ cv.addEventListener('pointerdown',e=>{const p=pos(e);ptrs.set(e.pointerId,p);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();
+  if(ptrs.size>=2){gest=true;drag=null;tap=null;const [a,b]=[...ptrs.values()];pin={d:Math.hypot(a.x-b.x,a.y-b.y)||1,m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},s:V.s,ox:V.ox,oy:V.oy};draw();return}
+  let best=null,bd=30;['R','L'].forEach(sd=>H.pts[sd].forEach((q,i)=>{const s=toScr(q),d=Math.hypot(s[0]-p.x,s[1]-p.y);if(d<bd){bd=d;best={sd,i}}}));
+  if(best){drag=best;HVE.sd=best.sd;draw(p);hvInfo();return}
+  tap={x:p.x,y:p.y,ox:V.ox,oy:V.oy,moved:false};draw(p)});
+ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=pos(e);ptrs.set(e.pointerId,p);
+  if(pin&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},s=clamp(pin.s*d/pin.d,1,6);
+   V.ox=m.x-(pin.m.x-pin.ox)*s/pin.s;V.oy=m.y-(pin.m.y-pin.oy)*s/pin.s;V.s=s;clampV();draw();return}
+  if(gest)return;
+  if(drag){const q=toImg(p.x,p.y);H.pts[drag.sd][drag.i]=[clamp(q[0],0,1),clamp(q[1],0,1)];if(mc.saved)mc.dirty=true;draw(p);hvInfo();return}
+  if(tap){if(Math.hypot(p.x-tap.x,p.y-tap.y)>10)tap.moved=true;if(tap.moved&&V.s>1.01){V.ox=tap.ox+(p.x-tap.x);V.oy=tap.oy+(p.y-tap.y);clampV();draw();return}draw(p)}});
+ const up=e=>{const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);
+  if(gest){if(!ptrs.size){gest=false;pin=null}draw();hvInfo();return}
+  if(drag){drag=null;draw();hvInfo();return}
+  if(tap&&!tap.moved&&p&&e.type==='pointerup')place(p);tap=null;draw();hvInfo()};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ window.addEventListener('resize',lay);requestAnimationFrame(lay)}
+function hvInfo(){const el=HVE.el,mc=st.mc;if(!el||!mc||!mc.hv)return;const H=mc.hv,sd=HVE.sd,n=(H.pts[sd]||[]).length,ar=hvAr(mc);
+ const ang=s=>{const a=hvAngle(H.pts[s],s,ar);return a==null?'－':Math.round(a)+'°（'+hvGrade(a)+'）'},neg=['R','L'].some(s=>{const a=hvAngle(H.pts[s],s,ar);return a!=null&&a<-5});
+ const inf=el.querySelector('#hvInfo');if(inf)inf.innerHTML=(n<3?'<b style="color:'+HVC[sd]+'">'+jp(sd)+'足</b>：'+HVN[n]+' '+esc(HVP[n])+'をタップ':'<b style="color:'+HVC[sd]+'">'+jp(sd)+'足</b>は打てました。点は指で動かせます')+
+  '<br><span class="hvsum">右 '+ang('R')+'　左 '+ang('L')+'</span>'+(neg?'<br><small class="hvwarn">親指が内側へ曲がる形になっています。右と左を取り違えていませんか？</small>':'<br><small>2本の指で広げると拡大できます</small>');
+ el.querySelectorAll('[data-act=hvSide]').forEach(b=>{const s=b.dataset.s;b.classList.toggle('on',s===sd);b.setAttribute('aria-pressed',String(s===sd));b.textContent=jp(s)+'足'+(hvDone(H,s)?' ✓':'')});
+ const fb=el.querySelector('#hvFitB');if(fb)fb.hidden=!(HVE.zoomed&&HVE.zoomed());const sb=el.querySelector('#hvSwapB');if(sb)sb.hidden=!neg}
+function hvEdClose(){if(!HVE.el)return;try{window.removeEventListener('resize',HVE.lay)}catch(e){}HVE.el.remove();HVE.el=null;if(!PE.el&&!gRecOpen()&&!pcOpen())document.documentElement.classList.remove('grlock')}
+function hvEdDone(){const mc=st.mc;hvEdClose();if(!mc||!mc.hv)return;hvApply(mc);const m=mc.manual||{},t=['R','L'].filter(sd=>m['hva|'+sd]!=null).map(sd=>jp(sd)+' '+m['hva|'+sd]+'°').join('・');if(t)toast('外反母趾角：'+t);render()}
+async function hvLoad(f){const mc=st.mc;if(!mc)return;try{const cv=await loadImg(f);mc.hvImg=cv;mc.hv={pts:{R:[],L:[]},ar:cv.width/cv.height};mc.hvSaved=false;mc.manual=mc.manual||{};delete mc.manual['hva|R'];delete mc.manual['hva|L'];if(mc.saved)mc.dirty=true;render();hvEdOpen('R')}catch(e){toast(msg(e))}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||(t.id!=='hvCam'&&t.id!=='hvFile'))return;const f=t.files&&t.files[0];t.value='';if(f&&st.mc&&st.mc.test==='hv')hvLoad(f)});
+Object.assign(ACT,{
+ hvShoot:()=>{hvEdClose();const i=$('#hvCam');if(i)i.click()},
+ hvEdit:()=>hvEdOpen(),
+ hvEdDone:()=>hvEdDone(),
+ hvSide:b=>{HVE.sd=b.dataset.s;if(HVE.draw)HVE.draw();hvInfo()},
+ hvRedo:()=>{const mc=st.mc;if(!mc||!mc.hv)return;mc.hv.pts[HVE.sd]=[];if(mc.saved)mc.dirty=true;if(HVE.draw)HVE.draw();hvInfo()},
+ hvFit:()=>{if(HVE.fit)HVE.fit()},
+ hvSwap:()=>{const mc=st.mc;if(!mc||!mc.hv)return;const p=mc.hv.pts;mc.hv.pts={R:p.L,L:p.R};if(mc.saved)mc.dirty=true;if(HVE.draw)HVE.draw();hvInfo();toast('右足と左足の点を入れかえました')},
+ hvDelPhoto:()=>confirmBox('足の写真と、打った点を消しますか？','消す',async()=>{const mc=st.mc;if(!mc)return;mc.hvImg=null;mc.hv=null;mc.hvSaved=false;if(mc.manual){delete mc.manual['hva|R'];delete mc.manual['hva|L']}if(mc.saved)mc.dirty=true;render()})});
+// 戻る操作（スマホの戻る・画面の戻る）で、点を打つ画面を先に閉じる
+{const gb=goBack;goBack=function(){if(HVE.el){hvEdDone();return}return gb.apply(this,arguments)}}
+
 /* 患者さんの画面のカード */
 function mPatientCard(){const a=st.motionList;
- return '<div class="card"><h2>動作分析の記録</h2>'+(a==null?'<p class="mut">読み込み中…</p>':a.length?'<ul class="slist">'+a.map(s=>{const T=MT[s.test]||{name:s.test},sc=s.sum&&s.sum.score;return '<li><button class="srow" data-act="mOpen" data-id="'+esc(s.id)+'"><span class="sd">'+fmtDT(s.date)+'</span><span class="sv n s-'+band(sc)+'">'+(sc!=null?sc:'-')+'<small>点</small></span><span class="st">'+esc(T.name)+'</span><span class="ss">'+esc(mSumTxt(s))+'</span></button><button class="x" data-act="mDel" data-id="'+esc(s.id)+'">削除</button></li>'}).join('')+'</ul>':'<p class="empty">まだ記録がありません。「動作を分析する」から始めましょう。</p>')+'</div>'}
-function mSumTxt(s){const rows=(s.sum&&s.sum.rows)||[];const bad=rows.filter(x=>x.st==='ng').length,wn=rows.filter(x=>x.st==='wn').length;return bad||wn?'要改善 '+bad+'・注意 '+wn:'気になるポイントなし'}
+ return '<div class="card"><h2>動作分析の記録</h2>'+(a==null?'<p class="mut">読み込み中…</p>':a.length?'<ul class="slist">'+a.map(s=>{const T=MT[s.test]||{name:s.test},sc=s.sum&&s.sum.score,hx=s.test==='hv'?hvMax(s):null;return '<li><button class="srow" data-act="mOpen" data-id="'+esc(s.id)+'"><span class="sd">'+fmtDT(s.date)+'</span>'+(hx?'<span class="sv n s-'+(hx.st||'')+'">'+hx.v+'<small>°</small></span>':'<span class="sv n s-'+band(sc)+'">'+(sc!=null?sc:'-')+'<small>点</small></span>')+'<span class="st">'+esc(T.name)+'</span><span class="ss">'+esc(mSumTxt(s))+'</span></button><button class="x" data-act="mDel" data-id="'+esc(s.id)+'">削除</button></li>'}).join('')+'</ul>':'<p class="empty">まだ記録がありません。「動作を分析する」から始めましょう。</p>')+'</div>'}
+function hvMax(s){const r=((s.sum&&s.sum.rows)||[]).filter(x=>x.key==='hva'&&x.val!=null);if(!r.length)return null;const m=r.reduce((a,b)=>b.val>a.val?b:a);return {v:Math.round(m.val),st:m.st}}
+function mSumTxt(s){const rows=(s.sum&&s.sum.rows)||[];if(s.test==='hv'){const t=['R','L'].map(sd=>{const r=rows.find(x=>x.key==='hva'&&x.side===sd);return r&&r.val!=null?jp(sd)+' '+Math.round(r.val)+'°（'+hvGrade(r.val)+'）':''}).filter(Boolean).join('・');if(t)return t}const bad=rows.filter(x=>x.st==='ng').length,wn=rows.filter(x=>x.st==='wn').length;return bad||wn?'要改善 '+bad+'・注意 '+wn:'気になるポイントなし'}
 async function mLoadList(pid){st.motionList=null;try{st.motionList=pid?await Store.listMotion(pid):[]}catch(e){st.motionList=[];console.warn(e)}if(st.view==='patient'&&st.patient&&st.patient.id===pid)render()}
 
 /* ===== 11. 撮影と解析 ===== */
@@ -990,21 +1143,26 @@ if(CL.deletePatient&&!CL.deletePatient.__m){const dp=CL.deletePatient;CL.deleteP
 const canPhoto=()=>!isDemo()&&Store.mode==='cloud'&&!!(CL.sb&&CL.dek&&CL.clinic);
 function mPack2(mc,C){const p=st.patient||{},clips={},kf={};
  for(const c of MT[mc.test].clips){const cl=mc.clips[c.k],r=mc.res[c.k];if(!cl||!r||!r.ok)continue;clips[c.k]=mPack(cl);kf[c.k]=r.kf.map(f=>f.i)}
- return {test:mc.test,date:mc.date,ver:1,manual:mc.manual||{},ak:mc.ak||null,ageBand:p.ageBand||null,sex:p.sex||null,height:p.height||null,clips,kf,sum:{score:C.score,rows:C.rows.map(x=>({key:x.key,side:x.side,val:x.val,st:x.st,pR:x.pR,more:x.more})),lr:C.lr},care:mc.care||null,comment:mc.comment||'',kfn:mc.kfn||[]}}
+ return {test:mc.test,date:mc.date,ver:1,manual:mc.manual||{},ak:mc.ak||null,hv:mc.hv||null,ageBand:p.ageBand||null,sex:p.sex||null,height:p.height||null,clips,kf,sum:{score:C.score,rows:C.rows.map(x=>({key:x.key,side:x.side,val:x.val,st:x.st,pR:x.pR,more:x.more})),lr:C.lr},care:mc.care||null,comment:mc.comment||'',kfn:mc.kfn||[]}}
 async function mSave(){const mc=st.mc,p=st.patient;if(!mc||!p||!p.id)return;const C=mCombine(mc);if(!C.rows.length&&!(mc.test==='mmt'&&akHas(mc))){toast(MT[mc.test].form?'入力した値がありません':'分析できた動画がありません');return}
  const cm=$('#mcomment');if(cm)mc.comment=cm.value;const b=$('#mSaveBtn');if(b){b.disabled=true;b.textContent='保存中…'}
  try{let fail=0;if(canPhoto()){const names=new Set(mc.kfn||[]);for(const c of MT[mc.test].clips){const r=mc.res[c.k];if(!r||!r.ok)continue;for(let j=0;j<r.kf.length;j++){const f=r.kf[j],nm='m_'+c.k+'_'+j;if(!f.img||f.saved)continue;if(b)b.textContent='写真を保存中…';
-    try{const blob=await new Promise((res,rej)=>f.img.toBlob(x=>x?res(x):rej(new Error('写真を作れませんでした')),'image/jpeg',0.8));await CL.putPhoto(mc.id,nm,blob);f.saved=true;names.add(nm)}catch(e){fail++}}}mc.kfn=[...names]}
+    try{const blob=await new Promise((res,rej)=>f.img.toBlob(x=>x?res(x):rej(new Error('写真を作れませんでした')),'image/jpeg',0.8));await CL.putPhoto(mc.id,nm,blob);f.saved=true;names.add(nm)}catch(e){fail++}}}
+   // 外反母趾角の足の写真
+   if(mc.test==='hv'){if(mc.hvImg&&!mc.hvSaved){if(b)b.textContent='写真を保存中…';try{await CL.putPhoto(mc.id,'hv',await photoBlob(mc.hvImg));mc.hvSaved=true;names.add('hv')}catch(e){fail++}}
+    else if(!mc.hvImg&&names.has('hv')){try{await CL.sb.storage.from('photos').remove([CL.photoPath(mc.id,'hv')])}catch(e){}names.delete('hv')}}
+   mc.kfn=[...names]}
   await Store.saveMotion(p.id,mc.id,mPack2(mc,C));mc.saved=true;mc.dirty=false;
   st.motionList=byDate([{id:mc.id,test:mc.test,date:mc.date,sum:{score:C.score,rows:C.rows.map(x=>({key:x.key,side:x.side,val:x.val,st:x.st}))}}].concat((st.motionList||[]).filter(x=>x.id!==mc.id)));
   toast(fail?'数値は保存しました（写真'+fail+'枚は保存できませんでした）':'保存しました')}
  catch(e){toast('保存できませんでした：'+msg(e))}
  if(st.view==='mres'){const btn=$('#mSaveBtn');if(btn){btn.disabled=mc.saved&&!mc.dirty;btn.textContent=mc.saved?(mc.dirty?'変更を保存':'保存済み ✓'):'結果を保存'}}}
 async function mOpenHist(id){const row=await Store.getMotion(st.patient.id,id);if(!MT[row.test])throw new Error('この記録は開けません');
- const mc={id:row.id,test:row.test,date:row.date,clips:{},res:{},manual:row.manual||{},ak:row.ak||null,comment:row.comment==null?null:row.comment,care:row.care||null,kfn:row.kfn||[],saved:true,dirty:false,fromHistory:true};
+ const mc={id:row.id,test:row.test,date:row.date,clips:{},res:{},manual:row.manual||{},ak:row.ak||null,hv:row.hv||null,comment:row.comment==null?null:row.comment,care:row.care||null,kfn:row.kfn||[],saved:true,dirty:false,fromHistory:true};
  for(const k in (row.clips||{})){const cl=mUnpack(row.clips[k]);mc.clips[k]=cl;mc.res[k]=mAnalyze(row.test,k,cl)}
  st.mc=mc;st.mbusy={};st.merr={};go('mres');
- if(canPhoto()&&mc.kfn.length){for(const k in mc.res){const r=mc.res[k];if(!r.ok)continue;for(let j=0;j<r.kf.length;j++){if(!mc.kfn.includes('m_'+k+'_'+j))continue;try{const blob=await CL.getPhoto(mc.id,'m_'+k+'_'+j);r.kf[j].img=await blobCanvas(blob);r.kf[j].saved=true}catch(e){}}}if(st.mc===mc&&st.view==='mres')mDrawAll()}}
+ if(canPhoto()&&mc.kfn.length){for(const k in mc.res){const r=mc.res[k];if(!r.ok)continue;for(let j=0;j<r.kf.length;j++){if(!mc.kfn.includes('m_'+k+'_'+j))continue;try{const blob=await CL.getPhoto(mc.id,'m_'+k+'_'+j);r.kf[j].img=await blobCanvas(blob);r.kf[j].saved=true}catch(e){}}}if(st.mc===mc&&st.view==='mres')mDrawAll()}
+ if(mc.test==='hv'&&mc.hv&&canPhoto()&&mc.kfn.includes('hv')){try{mc.hvImg=await blobCanvas(await CL.getPhoto(mc.id,'hv'));mc.hvSaved=true}catch(e){}if(st.mc===mc&&(st.view==='mres'||st.view==='motion')){const y=window.scrollY;render();window.scrollTo(0,y)}}}
 
 /* ===== 13. レポート ===== */
 function wrapTxt(ctx,t,maxW){const out=[];let line='';for(const ch of String(t)){if(ch==='\n'){out.push(line);line='';continue}const w=ctx.measureText(line+ch).width;if(w>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
@@ -1021,14 +1179,17 @@ async function mMakeReport(){const mc=st.mc,T=MT[mc.test],C=mCombine(mc),care=mC
   for(const o of kfs){const ar=o.f.img?o.f.img.width/o.f.img.height:o.cl.ar,ch=Math.round(cw/ar),c=document.createElement('canvas');c.width=cw;c.height=ch;const cx=c.getContext('2d');if(o.f.img)cx.drawImage(o.f.img,0,0,cw,ch);else{cx.fillStyle='#24302b';cx.fillRect(0,0,cw,ch)}mOverlay(cx,o.cl,o.f,cw,ch);
    const px=M+col*(cw+gap);x.drawImage(c,px,y);x.fillStyle=K.ink;x.font=F(22,700);wrapTxt(x,o.f.cap,cw).slice(0,2).forEach((l,i)=>x.fillText(l,px,y+ch+28+i*28));rowH=Math.max(rowH,ch+70);col++;if(col===cols){col=0;y+=rowH;rowH=0}}
   if(col)y+=rowH;y+=10}
+ // 外反母趾角：足の写真と線
+ if(mc.test==='hv'&&mc.hvImg&&mc.hv){const c=hvCrop(mc),ar=c.w/c.h;let w=Math.min(W-M*2,760),h=Math.round(w/ar);if(h>760){h=760;w=Math.round(h*ar)}const px=M+Math.round((W-M*2-w)/2);hvDrawCrop(x,mc,px,y,w,h,{scale:w/380,pr:8});y+=h+12;
+  x.font=F(20);x.fillStyle=K.mut;wrapTxt(x,'青＝右足・オレンジ＝左足。①舟状骨の出っ張り ②親指の付け根の出っ張り ③親指の内側のふち。白い点線（足の内側のふちの延長）と親指のふちの開きが外反母趾角です。',W-M*2).forEach(l=>{x.fillText(l,M,y+22);y+=28});y+=16}
  // 表
- x.fillStyle=K.ink;x.font=F(30,700);if(C.rows.length){x.fillText(mc.test==='rom'?'関節の動く範囲と重心':mc.test==='mmt'?'筋力検査（MMT）':'測った値',M,y+30);y+=50}x.font=F(24);
+ x.fillStyle=K.ink;x.font=F(30,700);if(C.rows.length){x.fillText(mc.test==='rom'?'関節の動く範囲と重心':mc.test==='mmt'?'筋力検査（MMT）':mc.test==='hv'?'外反母趾角（足の写真）':'測った値',M,y+30);y+=50}x.font=F(24);
  const pr=mPrev(mc),prv={};if(pr&&pr.sum&&pr.sum.rows)pr.sum.rows.forEach(r=>prv[r.key+'|'+(r.side||'')]=r);
- for(const r of C.rows){const s=MS[r.key]||{},lab=(r.side?jp(r.side)+'・':'')+s.l,v=mFmt(r)+(r.more?'以上':'')+(r.key==='loadLR'?'（右'+r.pR+'%・左'+(100-r.pR)+'%）':''),pp=prv[r.key+'|'+(r.side||'')];
+ for(const r of C.rows){const s=MS[r.key]||{},lab=(r.side?jp(r.side)+'・':'')+s.l,v=mFmt(r)+(r.more?'以上':'')+(r.key==='hva'&&r.val!=null?'（'+hvGrade(r.val)+'）':'')+(r.key==='loadLR'?'（右'+r.pR+'%・左'+(100-r.pR)+'%）':''),pp=prv[r.key+'|'+(r.side||'')];
   x.fillStyle=K.card;x.fillRect(M,y,W-M*2,54);x.fillStyle=K.ink;x.font=F(24);const ls=wrapTxt(x,lab,560);x.fillText(ls[0]+(ls.length>1?'…':''),M+16,y+36);
   x.font=F(26,700);x.fillStyle=r.st?K[r.st]:K.ink;x.fillText(v,M+560,y+36);
   const dd=pp&&pp.val!=null&&r.val!=null?mDiff(r.key,r.key==='loadLR'?r.pR:r.val,r.key==='loadLR'?(pp.pR!=null?pp.pR:null):pp.val):null;x.font=F(20);x.fillStyle=K.mut;
-  const rt=pp&&pp.val!=null?'前回 '+mFmt(pp)+(dd?'（'+dd.txt+'）':''):(s.ref&&s.rom?'参考 '+s.ref+'°':'');if(rt){x.fillStyle=dd&&dd.better!=null?(dd.better?K.ok:K.wn):K.mut;x.fillText(rt,W-M-16-x.measureText(rt).width,y+36)}y+=60}
+  const rt=pp&&pp.val!=null?'前回 '+mFmt(pp)+(dd?'（'+dd.txt+'）':''):(s.refTxt?'目安 '+s.refTxt:s.ref&&s.rom?'参考 '+s.ref+'°':'');if(rt){x.fillStyle=dd&&dd.better!=null?(dd.better?K.ok:K.wn):K.mut;x.fillText(rt,W-M-16-x.measureText(rt).width,y+36)}y+=60}
  y+=10;
  const find=C.find.map(r=>mFindTxt(r,mc.test)).concat(C.lr.map(z=>MS[z.key].l.replace(/（.*$/,'')+'に左右差（'+jp(z.low)+'が'+(z.u==='段階'?z.d+'段階低い':z.u==='回'?z.d+'回少ない':z.d+'°小さい')+'）')),link=mc.test==='rom'?mLinkTxt(C):'';if(link)find.push(link);
  const chg=mChanges(mc,C,6);if(chg.length){x.fillStyle=K.ink;x.font=F(30,700);x.fillText('前回からの変化',M,y+30);y+=46;x.font=F(24);for(const t of chg){x.fillStyle=/（改善）/.test(t)?K.ok:/（低下）/.test(t)?K.wn:K.ink;wrapTxt(x,'・'+t,W-M*2).forEach(l=>{x.fillText(l,M,y+28);y+=34})}y+=12}
@@ -1036,7 +1197,7 @@ async function mMakeReport(){const mc=st.mc,T=MT[mc.test],C=mCombine(mc),care=mC
  if(find.length){x.fillStyle=K.ink;x.font=F(30,700);x.fillText('気になったポイント',M,y+30);y+=46;x.font=F(24);for(const t of find){wrapTxt(x,'・'+t,W-M*2).forEach(l=>{x.fillText(l,M,y+28);y+=34})}y+=12}
  if(care.length){x.fillStyle=K.ink;x.font=F(30,700);x.fillText('おすすめのセルフケア',M,y+30);y+=46;care.forEach((id,i)=>{const e=EX[id];x.font=F(25,700);x.fillStyle=K.g;x.fillText((i+1)+'. '+e[0]+'（'+e[3]+'）',M,y+28);y+=36;x.font=F(22);x.fillStyle=K.ink;wrapTxt(x,e[2],W-M*2-20).forEach(l=>{x.fillText(l,M+20,y+26);y+=30});y+=8})}
  const cm=($('#mcomment')||{}).value!=null?$('#mcomment').value:mc.comment;if(cm){x.fillStyle=K.ink;x.font=F(30,700);x.fillText('先生から',M,y+30);y+=46;x.font=F(24);wrapTxt(x,cm,W-M*2).forEach(l=>{x.fillText(l,M,y+28);y+=34});y+=10}
- x.font=F(18);x.fillStyle=K.mut;wrapTxt(x,'角度・重心は1台のカメラの動画から求めた推定値です。'+(mc.test==='rom'?'参考可動域は日本整形外科学会・日本リハビリテーション医学会の値です。':''),W-M*2).forEach(l=>{x.fillText(l,M,y+24);y+=28});
+ x.font=F(18);x.fillStyle=K.mut;wrapTxt(x,(mc.test==='hv'?'外反母趾角は足の写真から測った目安です（レントゲンの角度とは10°ほど違うことがあります）。レントゲンでは20〜30°が軽度、30〜40°が中等度、40°以上が重度とされます。':'角度・重心は1台のカメラの動画から求めた推定値です。')+(mc.test==='rom'?'参考可動域は日本整形外科学会・日本リハビリテーション医学会の値です。':''),W-M*2).forEach(l=>{x.fillText(l,M,y+24);y+=28});
  y+=20;x.fillStyle=K.g;x.fillRect(0,y,W,90);x.fillStyle='#fff';x.font=F(24,700);x.fillText(PROFILE.name||'',M,y+40);x.font=F(20);x.fillText([PROFILE.addr,PROFILE.tel?'TEL '+PROFILE.tel:''].filter(Boolean).join('　'),M,y+72);y+=90;
  const out=document.createElement('canvas');out.width=W;out.height=y;out.getContext('2d').drawImage(cv,0,0);return out}
 async function mOpenReport(){st.repKind='motion';const cm=$('#mcomment');if(cm&&st.mc)st.mc.comment=cm.value;
@@ -1061,7 +1222,7 @@ Object.assign(ACT,{
  mStart:()=>{st.mc=newMC();st.mbusy={};st.merr={};st.mtab=null;go('motion');ensureEngine().catch(()=>{})},
  mTrial:()=>{st.patient={id:null,name:'お試し',height:null};st.sessions=[];st.motionList=[];ACT.mStart()},
  mPick:b=>{st.mc.test=b.dataset.t;const c0=MT[st.mc.test].clips[0];st.mtab=c0?c0.k:null;render();window.scrollTo(0,0)},
- mRepick:()=>{const mc=st.mc;if(Object.values(st.mbusy).some(Boolean))return;const go2=()=>{st.mc=newMC();st.merr={};render()};if(mc&&Object.keys(mc.clips).length&&!mc.saved)confirmBox('解析した動画の結果は消えます。検査を選び直しますか？','選び直す',async()=>go2());else go2()},
+ mRepick:()=>{const mc=st.mc;if(Object.values(st.mbusy).some(Boolean))return;const go2=()=>{st.mc=newMC();st.merr={};render()};if(mc&&!mc.saved&&mc.hvImg)confirmBox('撮った足の写真と点は消えます。検査を選び直しますか？','選び直す',async()=>go2());else if(mc&&Object.keys(mc.clips).length&&!mc.saved)confirmBox('解析した動画の結果は消えます。検査を選び直しますか？','選び直す',async()=>go2());else go2()},
  mTab:b=>{st.mtab=b.dataset.k;render()},
  mRec:()=>{const k=st.mtab;if(st.mbusy[k])return;st.merr[k]='';mRecStart(k)},
  mRecToggle:()=>mRecToggle(),
@@ -1100,7 +1261,7 @@ let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout
 /* ===== 15. 本体への登録 ===== */
 if(typeof XV==='object'){
  XV.motion={v:vMotion,after:()=>{updEngine();mDrawAll()},back:()=>st.patient&&st.patient.id?'patient':'home',
-  leave:fn=>{const mc=st.mc;if(mc&&(Object.values(st.mbusy).some(Boolean)||(!mc.saved&&Object.keys(mc.clips).length))){confirmBox(Object.values(st.mbusy).some(Boolean)?'解析を中止して、前の画面に戻りますか？':'解析した動画の結果は消えます。前の画面に戻りますか？','戻る',async()=>{if(mCancelTok)mCancelTok.stop=true;fn()});return true}return false}};
+  leave:fn=>{const mc=st.mc;if(mc&&!mc.saved&&mc.hvImg&&!Object.values(st.mbusy).some(Boolean)){confirmBox('撮った足の写真と点は消えます（保存していません）。前の画面に戻りますか？','戻る',async()=>fn());return true}if(mc&&(Object.values(st.mbusy).some(Boolean)||(!mc.saved&&Object.keys(mc.clips).length))){confirmBox(Object.values(st.mbusy).some(Boolean)?'解析を中止して、前の画面に戻りますか？':'解析した動画の結果は消えます。前の画面に戻りますか？','戻る',async()=>{if(mCancelTok)mCancelTok.stop=true;fn()});return true}return false}};
  XV.mres={v:vMotionRes,after:()=>mDrawAll(),back:()=>st.mc&&st.mc.fromHistory?'patient':'motion'}}
 const css=document.createElement('style');css.textContent=
  '.mgh{font-size:17px;margin:20px 0 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.mgh small{font-size:13px;color:var(--mut);font-weight:500}'+
@@ -1124,7 +1285,10 @@ const css=document.createElement('style');css.textContent=
  '.mman input{width:4.2em;font:inherit;font-size:16px;padding:6px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:right}.mman td{white-space:nowrap}'+
  '#mcomment{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}'+
  '.grstage .mseq{position:absolute;left:8px;top:8px;right:8px;margin:0;padding:8px 10px 8px 2em;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:1.5;border-radius:10px;pointer-events:none;max-height:40%;overflow:auto}'+
+ '.hvguide{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.hvdia{width:150px;height:auto;flex:none}.hvft{fill:var(--soft);stroke:var(--ink);stroke-width:1.4}.hvdl{stroke:var(--gd);stroke-width:2.4;stroke-linecap:round}.hvdd{stroke:var(--mut);stroke-dasharray:4 4}.hvdp{fill:#257de0;stroke:#fff;stroke-width:1.5}.hvdn{fill:#fff;font-size:9px;font-weight:700;text-anchor:middle;dominant-baseline:middle}.hvdt{fill:var(--mut);font-size:11px}.hvda{fill:none;stroke:var(--ng);stroke-width:2}'+
+ '.hvlegend{flex:1;min-width:200px;font-size:14px}.hvlegend ol{margin:0;padding-left:1.4em;display:grid;gap:4px}.hvlegend p{margin:6px 0 0;font-size:13px}.hvprev{display:block;max-width:100%;margin:6px auto 10px;border-radius:12px;background:#000}.hvval td{white-space:nowrap}.hvval td b{font-size:18px}'+
+ '.hvinfo{margin:0 0 4px;text-align:center;line-height:1.5;font-size:15px}.hvinfo .hvsum{font-size:14px;opacity:.95}.hvinfo small{opacity:.8}.hvinfo .hvwarn{color:#ffb4a8;opacity:1}.hvbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.hvseg{display:flex}.hvseg .grx{border-radius:0}.hvseg .grx:first-child{border-radius:12px 0 0 12px}.hvseg .grx:last-child{border-radius:0 12px 12px 0;border-left:0}.hvseg .grx.on{background:#fff;color:#000}'+
  '.btn.motion{border-color:var(--gd)}';
 document.head.appendChild(css);
-window.MOTION={K:{MS,MXT,MREF,CS30,MSO,mSpec},ver:'2026.12.07c',_t:{loadR,fppa,mPrep,mScale,trunkLat,pelTilt},MT,MS,patientCard:mPatientCard,load:mLoadList,analyze:mAnalyze,combine:mCombine,pack:mPack,unpack:mUnpack,com:mCOM,raw:mRaw,extract:mExtract,makeReport:mMakeReport};
+window.MOTION={K:{MS,MXT,MREF,CS30,MSO,mSpec},ver:'2026.12.27a',hvOn,hv:{angle:hvAngle,grade:hvGrade,apply:hvApply,open:hvEdOpen,done:hvEdDone,draw:()=>HVE.draw&&HVE.draw()},_t:{loadR,fppa,mPrep,mScale,trunkLat,pelTilt},MT,MS,patientCard:mPatientCard,load:mLoadList,analyze:mAnalyze,combine:mCombine,pack:mPack,unpack:mUnpack,com:mCOM,raw:mRaw,extract:mExtract,makeReport:mMakeReport};
 })();

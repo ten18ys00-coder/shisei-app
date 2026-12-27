@@ -43,7 +43,9 @@ function comCard(c){const o=postureCOM(c);if(!o)return '';const ap=o.ap!=null?o.
 const TAGS=[
  ['catback','猫背・頭が前に出る'],['sit','座り姿勢・骨盤が後ろに倒れる'],['lordosis','反り腰'],['sway','スウェイバック（骨盤が前に出る）'],['pelvis','骨盤の左右差・ねじれ'],['neck','首・肩の左右差・こり'],
  ['knee','O脚・X脚・膝の負担'],['hyperext','膝が伸びきる（反張膝）'],['heel','重心がかかと寄り・かかとの衝撃'],['kneeIn','動作：膝が内側に入る'],['land','動作：かたい着地・足首'],['balance','動作：片脚で不安定'],
- ['upperStiff','可動域：首・肩が硬い'],['lowerStiff','可動域：腰・股関節・足首が硬い']];
+ ['upperStiff','可動域：首・肩が硬い'],['lowerStiff','可動域：腰・股関節・足首が硬い'],['hallux','足：外反母趾（親指の曲がり）']];
+// 外反母趾角を使っていない院では「外反母趾」の札を出さない
+const tagsOn=()=>TAGS.filter(([k])=>k!=='hallux'||(window.MOTION&&MOTION.hvOn&&MOTION.hvOn()));
 const TAGL=Object.fromEntries(TAGS);
 const DEF_PRODUCTS=[
  {id:'swl',name:'すわルンバ',price:'6,000円',note:'座った時に骨盤を立てて、背中が丸まりにくい座り方を助けます。',tags:['sit','catback']},
@@ -82,7 +84,7 @@ function motionTags(rows){const w={},add=(t,v,why)=>{const o=w[t]||(w[t]={w:0,wh
   case 'holdTime':case 'sway':case 'pelDrop':add('balance',v,lab);break;case 'ankDF':case 'ankPF':add('land',v*0.6,lab);add('lowerStiff',v*0.8,lab);break;
   case 'shAbd':case 'shFlex':case 'shExt':case 'shER':case 'shIR':case 'neckLat':case 'neckFlex':case 'neckExt':case 'neckRot':add('upperStiff',v,lab);break;
   case 'trunkFlex':case 'trunkExt':case 'trunkLat':case 'trunkRot':case 'hipFlex':case 'hipExt':case 'hipAbd':case 'hipAdd':case 'hipIR':case 'hipER':add('lowerStiff',v,lab);break;
-  case 'loadLR':case 'pelTilt':add('pelvis',v*0.6,lab);break;case 'comAP':if(r.val!=null&&r.val<25)add('heel',30,'重心がかかと寄り');break}}
+  case 'loadLR':case 'pelTilt':add('pelvis',v*0.6,lab);break;case 'hva':add('hallux',v,lab);break;case 'comAP':if(r.val!=null&&r.val<25)add('heel',30,'重心がかかと寄り');break}}
  return w}
 const MS_LABEL=k=>{try{return (MOTION.MS[k]||{}).l||k}catch(e){return k}};
 function pickProducts(w,n){const list=products().filter(p=>p&&p.name&&Array.isArray(p.tags)&&p.tags.length);
@@ -97,13 +99,13 @@ function productCard(w){const a=pickProducts(w,3),edit=!isDemo()&&typeof Store==
  return '<div class="card"><h2>おすすめの商品<small class="mut" style="font-weight:500;font-size:13px;margin-left:8px">院で扱っているもの</small></h2><ul class="xprod">'+a.map(x=>'<li><div><b>'+esc(x.p.name)+'</b>'+(x.p.price?'<span class="xprice">'+esc(x.p.price)+'</span>':'')+'</div>'+(x.p.note?'<p>'+esc(x.p.note)+'</p>':'')+'<small>この結果から：'+esc(x.why.slice(0,3).join('・'))+'</small></li>').join('')+'</ul>'+(edit?'<p class="note"><button class="link" data-act="prodEdit">商品の登録・変更</button></p>':'')+'</div>'}
 function productText(w){const a=pickProducts(w,3);return a.length?'おすすめの商品：\n'+a.map(x=>'・'+x.p.name+(x.p.price?'（'+x.p.price+'）':'')).join('\n')+'\n':''}
 function prodEdit(){const list=JSON.parse(JSON.stringify(products().length?products():DEF_PRODUCTS));
- const row=(p,i)=>'<fieldset class="xpe" data-i="'+i+'"><label>商品名<input name="name" value="'+esc(p.name||'')+'"></label><label>値段<input name="price" value="'+esc(p.price||'')+'" placeholder="例 6,000円"></label><label>説明（患者さんに見せる一言）<input name="note" value="'+esc(p.note||'')+'"></label><div class="xtags">'+TAGS.map(([k,l])=>'<label><input type="checkbox" name="tag" value="'+k+'"'+((p.tags||[]).includes(k)?' checked':'')+'> '+l+'</label>').join('')+'</div><button type="button" class="link danger" data-act="prodDel" data-i="'+i+'">この商品を消す</button></fieldset>';
+ const row=(p,i)=>'<fieldset class="xpe" data-i="'+i+'"><label>商品名<input name="name" value="'+esc(p.name||'')+'"></label><label>値段<input name="price" value="'+esc(p.price||'')+'" placeholder="例 6,000円"></label><label>説明（患者さんに見せる一言）<input name="note" value="'+esc(p.note||'')+'"></label><div class="xtags">'+tagsOn().map(([k,l])=>'<label><input type="checkbox" name="tag" value="'+k+'"'+((p.tags||[]).includes(k)?' checked':'')+'> '+l+'</label>').join('')+'</div><button type="button" class="link danger" data-act="prodDel" data-i="'+i+'">この商品を消す</button></fieldset>';
  openModal('<h2>おすすめの商品</h2><p class="mut">院で扱っている商品と、どんな結果の人にすすめるかを登録します。チェックした項目に当てはまる人の結果画面に出ます。</p><form id="prodForm" class="form">'+list.map(row).join('')+'<button type="button" class="btn" data-act="prodAdd">＋ 商品を追加</button><div class="macts"><button class="btn pri" type="submit">保存</button><button class="btn" type="button" data-act="closeModal">閉じる</button></div></form>');
  const f=$('#prodForm');f.onsubmit=async e=>{e.preventDefault();const out=[...f.querySelectorAll('fieldset.xpe')].map(fs=>({id:'p'+Math.random().toString(36).slice(2,8),name:fs.querySelector('[name=name]').value.trim(),price:fs.querySelector('[name=price]').value.trim(),note:fs.querySelector('[name=note]').value.trim(),tags:[...fs.querySelectorAll('[name=tag]:checked')].map(x=>x.value)})).filter(p=>p.name);
   const b=f.querySelector('[type=submit]');b.disabled=true;b.textContent='保存中…';try{await CL.saveSettings({products:out});closeModal();toast('商品を保存しました');render()}catch(err){toast('保存できませんでした：'+msg(err));b.disabled=false;b.textContent='保存'}};
  f.__list=list}
 Object.assign(ACT,{prodEdit:()=>prodEdit(),
- prodAdd:()=>{const f=$('#prodForm');if(!f)return;const i=f.querySelectorAll('fieldset.xpe').length,fs=document.createElement('div');fs.innerHTML='<fieldset class="xpe" data-i="'+i+'"><label>商品名<input name="name"></label><label>値段<input name="price" placeholder="例 6,000円"></label><label>説明（患者さんに見せる一言）<input name="note"></label><div class="xtags">'+TAGS.map(([k,l])=>'<label><input type="checkbox" name="tag" value="'+k+'"> '+l+'</label>').join('')+'</div></fieldset>';f.insertBefore(fs.firstChild,f.querySelector('[data-act=prodAdd]'))},
+ prodAdd:()=>{const f=$('#prodForm');if(!f)return;const i=f.querySelectorAll('fieldset.xpe').length,fs=document.createElement('div');fs.innerHTML='<fieldset class="xpe" data-i="'+i+'"><label>商品名<input name="name"></label><label>値段<input name="price" placeholder="例 6,000円"></label><label>説明（患者さんに見せる一言）<input name="note"></label><div class="xtags">'+tagsOn().map(([k,l])=>'<label><input type="checkbox" name="tag" value="'+k+'"> '+l+'</label>').join('')+'</div></fieldset>';f.insertBefore(fs.firstChild,f.querySelector('[data-act=prodAdd]'))},
  prodDel:b=>{const fs=b.closest('fieldset');if(fs)fs.remove()}});
 
 /* ===== 3c. 見る場所（オステオパシーの視点）と、院ごとの書きかえ ===== */
@@ -122,7 +124,8 @@ const LOOK={
  land:'足関節（距骨）の動き、下腿の筋膜、膝で衝撃を吸収する力（大腿四頭筋）',
  balance:'足部・足関節の感覚と動き、股関節、体幹（横隔膜・骨盤底）の安定',
  upperStiff:'胸椎・肋骨の動き、肩甲胸郭関節、頸椎',
- lowerStiff:'腰椎・骨盤・股関節の動き、脚の筋膜の連なり'};
+ lowerStiff:'腰椎・骨盤・股関節の動き、脚の筋膜の連なり',
+ hallux:'親指の付け根の関節（第1中足趾節関節）と種子骨の動き、第1列（第1中足骨〜内側楔状骨）の動き、内側縦アーチ（舟状骨の高さ）と距骨下関節の回内、母趾外転筋・母趾内転筋の緊張、すねの内側（後脛骨筋）'};
 function techSet(){try{const t=CL.clinic&&CL.clinic.settings&&CL.clinic.settings.tech;return t&&typeof t==='object'?t:{}}catch(e){return {}}}
 const lookTxt=k=>{const t=techSet();return Object.prototype.hasOwnProperty.call(t,k)?String(t[k]||''):(LOOK[k]||'')};
 const canEditTech=()=>{try{return !isDemo()&&typeof Store==='object'&&Store.mode==='cloud'}catch(e){return false}};
@@ -132,11 +135,11 @@ function lookHtml(w){const ks=lookList(w,3);if(!ks.length)return '';const custom
   (canEditTech()?'<li class="xedit"><button class="link" data-act="techEdit">'+(custom?'院の施術メモを編集':'院のやり方に書きかえる')+'</button></li>':'')}
 function techEdit(){const t=techSet();
  openModal('<h2>施術の候補（見る場所）を書きかえる</h2><p class="mut">結果に出る「見る場所」を、院のやり方に合わせて書きかえられます。空にした項目は出しません。先生向けのカードだけに出て、レポートには出ません。</p><form id="techForm" class="form">'+
-  TAGS.map(([k,l])=>'<label>'+esc(l)+'<textarea name="'+k+'" rows="2">'+esc(lookTxt(k))+'</textarea></label>').join('')+
+  tagsOn().map(([k,l])=>'<label>'+esc(l)+'<textarea name="'+k+'" rows="2">'+esc(lookTxt(k))+'</textarea></label>').join('')+
   '<div class="macts"><button class="btn pri" type="submit">保存</button><button class="btn" type="button" data-act="techReset">初期の内容に戻す</button><button class="btn" type="button" data-act="closeModal">閉じる</button></div></form>');
- const f=$('#techForm');f.onsubmit=async e=>{e.preventDefault();const out={};TAGS.forEach(([k])=>{const v=f.querySelector('[name='+k+']').value.trim();if(v!==(LOOK[k]||''))out[k]=v});
+ const f=$('#techForm');f.onsubmit=async e=>{e.preventDefault();const out=Object.assign({},techSet());tagsOn().forEach(([k])=>{const v=f.querySelector('[name='+k+']').value.trim();if(v!==(LOOK[k]||''))out[k]=v;else delete out[k]});
   const b=f.querySelector('[type=submit]');b.disabled=true;b.textContent='保存中…';try{await CL.saveSettings({tech:out});closeModal();toast('保存しました');render()}catch(err){toast('保存できませんでした：'+msg(err));b.disabled=false;b.textContent='保存'}}}
-Object.assign(ACT,{techEdit:()=>techEdit(),techReset:()=>{const f=$('#techForm');if(!f)return;TAGS.forEach(([k])=>{const a=f.querySelector('[name='+k+']');if(a)a.value=LOOK[k]||''})}});
+Object.assign(ACT,{techEdit:()=>techEdit(),techReset:()=>{const f=$('#techForm');if(!f)return;tagsOn().forEach(([k])=>{const a=f.querySelector('[name='+k+']');if(a)a.value=LOOK[k]||''})}});
 
 /* ===== 3. 施術の候補（先生向け） ===== */
 const JNT={
