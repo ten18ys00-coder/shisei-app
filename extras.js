@@ -39,6 +39,45 @@ function comCard(c){const o=postureCOM(c);if(!o)return '';const ap=o.ap!=null?o.
  (ap!=null?'<div class="xcom"><b>前後：かかとから '+ap+'%'+(o.an!=null?'（くるぶしの'+(o.an>=0?'前 ':'後ろ ')+Math.abs(o.an)+'cm）':'')+'</b><span class="badge b-'+stAP(ap)+'">'+(ap<30?'かかと寄り':ap>55?'つま先寄り':'足首の少し前')+'</span>'+bar(ap,'かかと','つま先')+'</div>':'')+
  '<p class="note">写真の骨格と、日本人の体の部分ごとの重さの割合（阿江ほか 1992）から計算した推定値です（cmは身長'+((c&&c.height)?'':'160cmとして')+'から換算）。足の裏の圧（足圧計）とは同じではありません。前後は、くるぶしの少し前（かかとから3〜5割）が一般的な位置です。</p></div>'}
 
+/* ===== 体重と体の負担：BMI・年代の目標範囲・膝への負担・前回からの変化・筋力の記録 =====
+   体重だけでは筋肉量は分からない。10代以下は大人の基準を当てはめない。減量の話は BMI 25 以上の時だけ出す（範囲内・やせには出さない）。 */
+const WT_KNEE=4;// 体重1kgの減少で、歩く時に膝にかかる力が約4kg分減る（Messierほか 2005：60歳以上・過体重・変形性膝関節症の142人）
+const wr1=v=>Math.round(v*10)/10;
+function bodyInfo(c){if(!c)return null;const p=st.patient||{},h=c.height||p.height,w=c.weight;if(!h||!w)return {need:1,h:h||null,w:w||null};
+ const age=c.ageBand||p.ageBand||'',a=parseInt(age)||0,teen=a===10,m2=h*h/10000,bmi=w/m2,lo=a>=70?21.5:a>=50?20:18.5;
+ const o={h,w,age,a,teen,m2,bmi:wr1(bmi),lo,loKg:wr1(Math.ceil(lo*m2*10)/10),hiKg:wr1(Math.floor(24.9*m2*10)/10)};
+ o.cls=teen?null:bmi>=25?'hi':bmi<lo?'lo':'ok';
+ if(o.cls==='hi'){o.pct=bmi>=35?5:3;o.goal=wr1(w*o.pct/100);o.max=Math.max(1,Math.min(Math.floor(w*0.1),Math.ceil(w-o.hiKg)))}
+ const pv=(st.sessions||[]).filter(s=>s.id!==c.id&&s.weight&&String(s.date)<String(c.date)).sort((x,y)=>String(y.date).localeCompare(String(x.date)))[0];
+ if(pv){o.pv={w:+pv.weight,date:pv.date,d:wr1(w-pv.weight)};o.pv.days=(new Date(c.date)-new Date(pv.date))/864e5}
+ const ml=st.motionList||[],find=k=>{for(const s of ml){const r=((s.sum&&s.sum.rows)||[]).filter(x=>x.key===k&&x.val!=null&&x.st);if(r.length)return {date:s.date,r}}return null};
+ o.cs=find('cs30Reps');o.heel=find('heelReps');o.weak=[o.cs,o.heel].some(x=>x&&x.r.some(q=>q.st!=='ok'));o.str=!!(o.cs||o.heel);return o}
+const wtCls=o=>o.teen?'':o.cls==='hi'?(o.bmi>=35?'高度肥満にあたる範囲':'目標の範囲より高い'):o.cls==='lo'?(o.bmi<18.5?'やせの範囲':'目標の範囲より低い'):'目標の範囲';
+function wtMsg(o){if(o.teen)return '成長期のため、大人のBMIの基準は当てはめません。体重を減らすことより、食事・睡眠・運動がそろっているかを見ていきましょう。';
+ if(o.cls==='hi')return '最初の目標は、今の体重の'+o.pct+'%（約'+o.goal+'kg）です。食事だけで減らすと筋肉も落ちやすいため、下半身の筋力の運動と組み合わせましょう。';
+ if(o.cls==='lo')return '体重を減らす必要はありません。体を支える筋肉を保つために、食事をしっかりとることと、筋力の運動を続けることを優先しましょう。';
+ return '今の体重を保ちながら、体を支える筋力をつけていきましょう。'}
+function wtStr(o){if(!o.str)return '';const t=[];if(o.cs)t.push('30秒いす立ち上がり '+o.cs.r[0].val+'回');if(o.heel)t.push('片脚かかと上げ '+o.heel.r.map(x=>jp(x.side)+x.val+'回').join('・'));
+ return t.join('、')+'。'+(o.weak?(o.cls==='hi'?'体重に対して脚の筋力が足りていない可能性があります。減量と筋力の運動を一緒に進めましょう。':'脚の筋力が目安より低めです。体重よりも、筋力をつけることを優先しましょう。'):'脚の筋力は目安に届いています。')}
+const wtKnee=k=>'体重が'+k+'kg減ると、歩くとき1歩ごとに膝にかかる力は約'+wr1(k*WT_KNEE)+'kg分軽くなる計算です';
+function wtPv(o){if(!o.pv)return '';const d=o.pv.d;return '前回（'+fmtDate(o.pv.date)+'）'+o.pv.w+'kg → 今回 '+o.w+'kg（'+(d>0?'+':d<0?'−':'±')+Math.abs(d)+'kg）'}
+const wtDrop=o=>o.pv&&o.pv.d<0&&-o.pv.d/o.pv.w>=0.05&&o.pv.days<=366;
+function weightCard(c){const o=bodyInfo(c);if(!o)return '';
+ if(o.need)return '<div class="card"><h2>体重と体の負担</h2><p class="mut">身長と体重を入れると、BMI、年代の目標の範囲、膝への負担の目安が出ます。</p><div class="hrow"><label for="wtH">身長</label><input id="wtH" inputmode="decimal" placeholder="例 165" value="'+(o.h||'')+'"><span>cm</span><label for="wtW" style="margin-left:6px">体重</label><input id="wtW" inputmode="decimal" placeholder="例 60" value="'+(o.w||'')+'"><span>kg</span><button class="btn" data-act="wtSet">計算する</button></div></div>';
+ const pos=Math.max(1,Math.min(99,(o.bmi-15)/20*100)),L=(o.lo-15)/20*100,R=(25-15)/20*100,b=o.cls==='ok'?'ok':o.teen?'':'wn';
+ return '<div class="card"><h2>体重と体の負担</h2><div class="xcom"><b>BMI '+o.bmi+'</b>'+(b?'<span class="badge b-'+b+'">'+wtCls(o)+'</span>':'')+'<small class="mut">　身長 '+o.h+'cm・体重 '+o.w+'kg</small>'+
+  (o.teen?'':'<div class="xbar wtbar"><u style="left:'+L+'%;width:'+(R-L)+'%"></u><i style="left:'+pos+'%"></i></div><div class="xbarl"><span>低い</span><span>緑＝目標の範囲</span><span>高い</span></div><p>この身長'+(o.a?'・'+esc(o.age):'')+'の目標の範囲：<b>'+o.loKg+'〜'+o.hiKg+'kg</b></p>')+'</div>'+
+  '<p>'+wtMsg(o)+'</p>'+
+  (o.cls==='hi'?'<h3>体重が変わると、膝の負担は</h3><label class="wtsim">減らす量 <b id="wtK">'+Math.min(o.max,Math.max(1,Math.round(o.goal)))+'kg</b><input type="range" id="wtSim" min="1" max="'+o.max+'" step="1" value="'+Math.min(o.max,Math.max(1,Math.round(o.goal)))+'" aria-label="減らす量（kg）"></label><p id="wtOut" class="wtout" aria-live="polite">'+wtKnee(Math.min(o.max,Math.max(1,Math.round(o.goal))))+'。</p>':'')+
+  (o.pv?'<h3>体重の変化</h3><p>'+wtPv(o)+'</p>'+(wtDrop(o)?'<div class="warn">前回から5%以上減っています。本人が減らそうとしていない場合は、病気が隠れていることがあるため、医療機関の受診をすすめてください。</div>':''):'')+
+  '<h3>筋力とあわせて見る</h3><p>'+(o.str?wtStr(o):'体重だけでは筋肉の量は分かりません。動作分析の「30秒いす立ち上がり」や「片脚かかと上げ」を記録すると、脚の筋力とあわせた見方がここに出ます。')+'</p>'+
+  '<p class="note">'+(o.a?'':'年代が未入力のため、18〜49歳の範囲で表示しています。')+(o.a===60?'65歳以上の方は、目標の範囲の下限が BMI 21.5（'+wr1(Math.ceil(21.5*o.m2*10)/10)+'kg）になります。':'')+'BMIは筋肉と脂肪を区別できません。目標の範囲は「日本人の食事摂取基準（2025年版）」'+(o.cls==='hi'?'、減らす目標は肥満症診療ガイドライン2022、膝の力は過体重で変形性膝関節症のある60歳以上の研究（Messierほか 2005）を当てはめた目安':'')+'です。妊娠中の方には使いません。'+(o.cls==='hi'?'糖尿病・腎臓病・心臓病などで治療中の方は、主治医に相談してから始めてください。':'')+'</p></div>'}
+// レポート・LINE文章に入れる行（「体重を載せる」を選んだ時だけ）
+XV.bodyLines=c=>{const o=bodyInfo(c);if(!o||o.need)return [];const a=['BMI '+o.bmi+(o.teen?'':'（'+wtCls(o)+'）　目標の範囲 '+o.loKg+'〜'+o.hiKg+'kg')];if(o.pv)a.push(wtPv(o));a.push(wtMsg(o));if(o.cls==='hi')a.push(wtKnee(o.goal)+'（目安）。');if(o.str)a.push(wtStr(o));return a};
+document.addEventListener('input',e=>{if(e.target.id!=='wtSim')return;const k=+e.target.value,a=$('#wtK'),b=$('#wtOut');if(a)a.textContent=k+'kg';if(b)b.textContent=wtKnee(k)+'。'});
+Object.assign(ACT,{wtSet:()=>{const c=st.cur;if(!c)return;const h=parseFloat($('#wtH').value),w=parseFloat($('#wtW').value);if(!(h>80&&h<230)||!(w>15&&w<250)){toast('身長（cm）と体重（kg）を入れてください');return}c.height=h;c.weight=w;const y=window.scrollY;render();window.scrollTo(0,y);if(c.saved){c.dirty=false;markDirty()}},
+ repWt:b=>{st.repWt=b.dataset.w==='1'&&st.cur?st.cur.id:null;openReport()}});
+
 /* ===== 2. おすすめの商品（院で扱っているもの） ===== */
 const TAGS=[
  ['catback','猫背・頭が前に出る'],['sit','座り姿勢・骨盤が後ろに倒れる'],['lordosis','反り腰'],['sway','スウェイバック（骨盤が前に出る）'],['pelvis','骨盤の左右差・ねじれ'],['neck','首・肩の左右差・こり'],
@@ -182,12 +221,13 @@ function motionTech(mc,C){let MSx;try{MSx=MOTION.MS}catch(e){return ''}
   lookHtml(motionTags(C.rows))+li('筋力が出にくい原因も確認',"痛み・関節の動きの悪さ（可動域チェック）・姿勢のくずれがあると、筋が働きにくくなります。整復や軟部組織へのアプローチで動きを出してから、もう一度測ると変化が分かります")+
   '</ol><p class="note">最終的な判断は、問診・視診・触診とエコーでの確認を優先してください。</p></details>'}
 /* ===== 4. 本体へ登録 ===== */
-XV.postureExtra=(c,A)=>{let h='';try{h+=comCard(c)}catch(e){console.error(e)}try{h+=productCard(postureTags(c,A))}catch(e){console.error(e)}try{h+=techCard(c,A)}catch(e){console.error(e)}return h};
+XV.postureExtra=(c,A)=>{let h='';try{h+=comCard(c)}catch(e){console.error(e)}try{h+=weightCard(c)}catch(e){console.error(e)}try{h+=productCard(postureTags(c,A))}catch(e){console.error(e)}try{h+=techCard(c,A)}catch(e){console.error(e)}return h};
 XV.motionTech=(mc,C)=>{try{return motionTech(mc,C)}catch(e){console.error(e);return ''}};
 XV.motionProducts=rows=>{try{return productCard(motionTags(rows))}catch(e){return ''}};
 XV.motionProductText=rows=>{try{return productText(motionTags(rows))}catch(e){return ''}};
 if(typeof lineText==='function'&&!lineText.__x){const _lt=lineText;lineText=function(){const t=_lt();let add='';try{const c=st.cur,A=analyze(c),o=postureCOM(c);if(o&&o.lr)add+='重心（推定）：'+(o.lr.cm<=1?'両足のほぼ真ん中':'両足の真ん中から'+jp(o.lr.side)+'へ'+o.lr.cm+'cm')+'\n';add+=productText(postureTags(c,A))}catch(e){}if(!add)return t;const i=t.lastIndexOf('\n\n');return i>0?t.slice(0,i)+'\n'+add+t.slice(i):t+'\n'+add};lineText.__x=1}
 const css=document.createElement('style');css.textContent=
+ '.wtbar{background:var(--soft)}.wtbar u{position:absolute;top:0;bottom:0;background:var(--ok);opacity:.45;border-radius:99px}.wtsim{display:block;font-weight:700}.wtsim b{font-size:20px}.wtsim input{display:block;width:100%;min-height:44px;accent-color:var(--g)}.wtout{font-weight:700}'+
  '.xcom{margin:8px 0 12px}.xcom b{font-size:16px;margin-right:8px}.xbar{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));margin:8px 0 2px}.xbar i{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--g);border:2px solid var(--card)}.xbarl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}'+
  '.xprod{list-style:none;margin:0;padding:0;display:grid;gap:10px}.xprod li{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.xprod li>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.xprod b{font-size:16px}.xprice{font-weight:700;color:var(--g)}.xprod p{margin:4px 0;font-size:14px}.xprod small{color:var(--mut);font-size:12px}'+
  '.xpe{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;display:grid;gap:6px}.xtags{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.xtags label{display:flex;gap:4px;align-items:center;font-weight:500}.xtags input{width:auto}'+

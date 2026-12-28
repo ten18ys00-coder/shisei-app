@@ -773,8 +773,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.12.27a';
+const APP_VERSION='2026.12.28a';
 const CHANGELOG=[
+ {v:'2026.12.28a',d:'12月28日',items:['身長と体重を入れると、姿勢の結果に「体重と体の負担」が出るようになりました。BMI、年代ごとの目標の範囲、体重が変わった時の膝の負担の目安、前回からの体重の変化、筋力の記録とあわせた見方が出ます','レポートとLINEの文章に体重を載せるかどうかは、レポートの画面で選べます（最初は載せない設定です）']},
  {v:'2026.12.27a',d:'12月27日',only:['hosaka','hissho'],items:['動作分析に「足」を追加し、外反母趾角を測れるようにしました。立った状態の両足を上から撮って、右足・左足それぞれ ①舟状骨の出っ張り → ②親指の付け根の出っ張り → ③親指の内側のふち の順にタップすると、角度が出ます（2本の指で拡大、点は指で動かせます）','結果には、左右の角度と目安（15°以下が良好、レントゲンの基準で20〜30°軽度・30〜40°中等度・40°以上重度）、前回との比較のグラフ、親指まわりのセルフケア（親指を開く運動・ホーマン体操など）が出ます。写真は暗号化して保存し、レポートにも線つきで載ります','写真で測った角度はレントゲンと10°ほど違うことがあります。診断ではなく、同じ撮り方で経過を見る目安として使ってください']},
  {v:'2026.12.07e',d:'12月7日（5）',items:['AKの記録を『アプライドキネシオロジー シノプシス 第2版』の項目と名前に合わせました。チェックは17項目（神経学的統合不全〔スイッチング・オキュラーロックなど〕、ショックアブソーバーテスト、損傷リコール、歩行テスト、PRYT、骨盤のカテゴリー、硬膜緊張、頭蓋障害〔吸気補助・側頭骨膨隆など、複数選べる〕、顎関節、回盲弁症候群、横隔膜、副腎ストレスなど）','筋はシノプシス第8章の筋テストに合わせ、ふだんは「よく使う筋」だけを出し、「ほかの筋も出す」で全部（約60）を出せます']},
  {v:'2026.12.07d',d:'12月7日（4）',items:['筋力検査に「AK（アプライドキネシオロジー）」の記録を追加しました。「AK 施術前」「AK 施術後」に切りかえて、筋の強・弱と、スイッチング・ショックアブソーバー・回盲弁・頭蓋・顎関節・横隔膜・硬膜・骨盤・頸部・足部のチェックを、押すだけで記録できます','結果の画面とレポートに、施術前→施術後の変化（反応があった所のうち、いくつ改善したか）が出ます。AKの記録はMMTの判定・点数とは分けています','筋の一覧に、首（屈曲・伸展）、僧帽筋上部、大胸筋（鎖骨部・胸肋部）、広背筋、大腿筋膜張筋、梨状筋、縫工筋、薄筋、腓骨筋、後脛骨筋を追加しました（MMTでも入れられます）']},
@@ -1012,7 +1013,7 @@ function vCapture(){const c=st.cur,k=st.tab,v=c.views[k],lab=VIEWS.find(o=>o.k==
   (miss.length?'<div class="warn">'+miss.join('・')+'が写っていないか、見つけにくい状態です。該当する項目は計算できないため、頭からつま先まで入れて撮り直すと精度が上がります。</div>':'')+uncWarn(v,k)}
  return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← 戻る</button><b>'+esc(st.patient.name)+' さん</b><span class="mut">新しい分析</span></div>'+
  '<div class="eng" id="eng"></div>'+tabs+stage+pelBox(c,k)+'<input type="file" id="file" accept="image/*" class="vh" tabindex="-1">'+
- '<div class="hrow"><label for="height">身長</label><input id="height" inputmode="decimal" placeholder="例 165" value="'+(c.height||'')+'"><span>cm</span><label for="weight" style="margin-left:6px">体重</label><input id="weight" inputmode="decimal" placeholder="例 60" value="'+(c.weight||'')+'"><span>kg</span><span class="note">身長は左右差のcm表示に、体重は腰の負担の目安に使います</span></div></div>'+
+ '<div class="hrow"><label for="height">身長</label><input id="height" inputmode="decimal" placeholder="例 165" value="'+(c.height||'')+'"><span>cm</span><label for="weight" style="margin-left:6px">体重</label><input id="weight" inputmode="decimal" placeholder="例 60" value="'+(c.weight||'')+'"><span>kg</span><span class="note">身長は左右差のcm表示に、体重はBMI・膝と腰の負担の目安に使います</span></div></div>'+
  '<div class="actbar"><button class="btn pri big" data-act="toResult"'+(cnt?'':' disabled')+'>分析結果を見る（'+cnt+'/3）</button></div>'}
 function rollLabel(v){return {auto:'自動',manual:'手動',ref:'基準線',none:'補正なし'}[v.rollSrc||'none']||''}
 function toolPanels(v,k){const r=v.roll||0,e=v.rollEst;
@@ -1200,7 +1201,7 @@ async function doSaveNow(){const c=st.cur,p=st.patient;if(!p||!p.id)return;const
    if(gone.length){try{await CL.sb.storage.from('photos').remove(gone.map(k=>CL.photoPath(c.id,k)))}catch(e){}}}
   if(photos.length)body.photos=photos;c.photos=photos;if(perr)toast('写真の保存に失敗しました。もう一度「変更を保存」を押してください');
   await Store.saveSession(p.id,c.id,body);st.sessions=[Object.assign({id:c.id},body)].concat(st.sessions.filter(x=>x.id!==c.id)).sort((x,y)=>String(y.date).localeCompare(String(x.date)));
-  const L=st.sessions[0],np=Object.assign({},p,{lastAt:L.date,lastTotal:L.scores?L.scores.total:null,count:st.sessions.length});await Store.savePatient(np);st.patient=np;upsertPatient(np);c.saved=true;c.dirty=false;toast('保存しました')}
+  const L=st.sessions[0],np=Object.assign({},p,{lastAt:L.date,lastTotal:L.scores?L.scores.total:null,count:st.sessions.length});if(L.id===c.id){if(c.weight)np.weight=c.weight;if(c.height)np.height=c.height}await Store.savePatient(np);st.patient=np;upsertPatient(np);c.saved=true;c.dirty=false;toast('保存しました')}
  catch(e){toast('保存できませんでした：'+msg(e))}
  if(st.view==='result')render()}
 async function loadPatients(){st.loading=true;try{st.patients=takeCfg(await Store.listPatients())}catch(e){st.loadErr=msg(e)}st.loading=false;render()}
@@ -1343,11 +1344,12 @@ async function makeReport(withPhoto){
   items.forEach((it,i)=>{const bx=M+i*(bw+14);x.fillStyle=C.card;rr(x,bx,y,bw,120,16);x.fill();x.strokeStyle=C.line;x.lineWidth=2;x.stroke();F(500,22);x.fillStyle=C.mut;x.fillText(it[0],bx+18,y+36);
    F(700,40,'n');x.fillStyle=C.ink;x.fillText((it[2]!=null?it[2]:'-')+' → '+(it[1]!=null?it[1]:'-'),bx+18,y+84);
    if(it[1]!=null&&it[2]!=null){const d=it[1]-it[2];F(700,22);x.fillStyle=d>0?C.ok:d<0?C.ng:C.mut;x.fillText((d>0?'+':'')+d+'点',bx+18,y+110)}});y+=120+48}
+ {const bl=st.repWt===c.id&&XV.bodyLines?XV.bodyLines(c):[];if(bl.length){F(700,32);x.fillStyle=C.ink;x.fillText('体重と体の負担',M,y);y+=10;bl.forEach((t,i)=>{F(i?400:700,i?24:28);x.fillStyle=C.ink;wrapT(t,W-2*M).forEach(l=>{y+=38;x.fillText(l,M,y)});y+=6});F(400,18);x.fillStyle=C.mut;wrapT('※BMIは筋肉と脂肪を区別できません。範囲は日本人の食事摂取基準（2025年版）'+(bl.some(t=>t.includes('膝'))?'、膝の力は過体重で変形性膝関節症のある60歳以上の研究（Messierほか 2005）を当てはめた目安':'')+'です。',W-2*M).forEach(l=>{y+=28;x.fillText(l,M,y)});y+=60}}
  if(c.comment){F(400,26);const lines=wrapT(c.comment,W-2*M-56);const h=70+lines.length*42+24;card(h);F(700,28);x.fillStyle=C.g;x.fillText('先生からのコメント',M+28,y+50);F(400,26);x.fillStyle=C.ink;lines.forEach((l,i)=>x.fillText(l,M+28,y+100+i*42));y+=h+40}
  x.fillStyle=C.g;x.fillRect(0,y,W,186);F(700,32);x.fillStyle='#fff';x.fillText(PROFILE.name||'',M,y+58);F(500,24);x.fillStyle='#e9e3d4';x.fillText([PROFILE.addr,PROFILE.tel?'TEL '+PROFILE.tel:''].filter(Boolean).join('　'),M,y+100);
  F(400,20);x.fillStyle=C.gl;wrapT('※本レポートは写真から計算した姿勢評価の参考値で、医学的な診断ではありません。',W-2*M).forEach((l,i)=>x.fillText(l,M,y+142+i*28));y+=186;
  const out=document.createElement('canvas');out.width=W;out.height=y;out.getContext('2d').drawImage(cv,0,0);return out}
-async function openReport(){st.repKind='posture';openModal('<h2>レポート画像</h2><div class="seg2" role="group" aria-label="写真の有無"><button data-act="rep" data-p="1" class="'+(st.repPhoto?'on':'')+'">写真あり</button><button data-act="rep" data-p="0" class="'+(st.repPhoto?'':'on')+'">骨格のみ</button></div>'+
+async function openReport(){st.repKind='posture';openModal('<h2>レポート画像</h2><div class="seg2" role="group" aria-label="写真の有無"><button data-act="rep" data-p="1" class="'+(st.repPhoto?'on':'')+'">写真あり</button><button data-act="rep" data-p="0" class="'+(st.repPhoto?'':'on')+'">骨格のみ</button></div>'+(XV.bodyLines&&XV.bodyLines(st.cur).length?'<div class="seg2" role="group" aria-label="体重の有無"><button data-act="repWt" data-w="1" class="'+(st.repWt===st.cur.id?'on':'')+'">体重を載せる</button><button data-act="repWt" data-w="0" class="'+(st.repWt===st.cur.id?'':'on')+'">体重を載せない</button></div>':'')+
  '<p class="note" id="repNoPh" style="display:none">この記録には写真が保存されていないため、骨格だけのレポートになります。写真は2026年11月25日以降に保存した記録から残ります。</p><div class="repimg" id="repBox"><div class="spin"></div></div><div class="macts">'+(navigator.share?'<button class="btn pri" data-act="shareReport">共有（LINEなど）</button>':'')+(Store.mode==='gas'?'<button class="btn" data-act="driveReport">Googleドライブに保存</button>':'')+'<button class="btn" data-act="printReport">印刷する</button>'+(isIOS()?'':'<button class="btn" data-act="savePdf">PDFで保存</button>')+'<button class="btn" data-act="copyLine">LINE用の文章をコピー</button><button class="btn" data-act="closeModal">閉じる</button></div>'+
  '<p class="hint" id="repHint">'+repHint()+'</p><textarea id="lineTxt" class="vh" readonly tabindex="-1"></textarea>');
  try{if(st.repPhoto)await loadPhotos(st.cur);const hasPh=Object.values(st.cur.views).some(v=>v.canvas),nb=$('#repNoPh');if(nb)nb.style.display=(st.repPhoto&&!hasPh)?'':'none';const out=await makeReport(st.repPhoto);st.report=out;const url=out.toDataURL('image/jpeg',0.9);const box=$('#repBox');if(box)box.innerHTML='<img src="'+url+'" alt="姿勢分析レポート">'}catch(e){const box=$('#repBox');if(box)box.innerHTML='<div class="warn">画像を作れませんでした：'+esc(msg(e))+'</div>'}}
@@ -1382,7 +1384,7 @@ function repHint(){if(isIOS())return 'iPhoneでは、画像を長押し→「写
 function repName(){const gk=st.repKind==='gait'&&st.gc,d=new Date(gk?st.gc.date:st.cur.date);return (gk?'歩行分析_':'姿勢分析_')+(st.patient.id?st.patient.name+'_':'')+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.jpg'}
 function lineText(){const c=st.cur,A=analyze(c),n=st.patient.id?st.patient.name+'様':'';
  return '【姿勢分析の結果】'+n+'（'+fmtDate(c.date)+'）\n総合スコア '+(A.sc.total!=null?A.sc.total:'-')+'点（正面 '+(A.sc.front!=null?A.sc.front:'-')+'・側面 '+(A.sc.side!=null?A.sc.side:'-')+'・回旋 '+(A.sc.rot!=null?A.sc.rot:'-')+'）\n'+(A.type?'姿勢タイプ：'+A.type.name+'\n':'')+
- (A.findings.length?'気になったポイント：\n'+A.findings.map(r=>{const ag=ageCmp(r,ageInfo(c));return '・'+r.dir+'（'+f1(Math.abs(r.val))+'°）'+(ag?'\n　→ '+ag.txt:'')}).join('\n')+'\n':'')+careText(c,A)+'\n'+(c.comment||'')+'\n\n'+(PROFILE.name||'')}
+ (A.findings.length?'気になったポイント：\n'+A.findings.map(r=>{const ag=ageCmp(r,ageInfo(c));return '・'+r.dir+'（'+f1(Math.abs(r.val))+'°）'+(ag?'\n　→ '+ag.txt:'')}).join('\n')+'\n':'')+careText(c,A)+(st.repWt===c.id&&XV.bodyLines&&XV.bodyLines(c).length?'体重と体の負担：\n'+XV.bodyLines(c).map(l=>'・'+l).join('\n')+'\n':'')+'\n'+(c.comment||'')+'\n\n'+(PROFILE.name||'')}
 function careText(c,A){const C=careFrom(A),L=loadEst(c,A),sel=careSel(c,C);let t='';if(L.neck)t+='首にかかる負担の目安：約'+f1(L.neck.kg)+'kg\n';if(L.back&&!L.back.back&&L.back.kg!=null)t+='腰の筋肉が余分に支える重さの目安：約'+f1(L.back.kg)+'kg\n';
  const ex=sel.ex.filter(id=>EX[id]);if(ex.length)t+='おすすめのセルフケア：\n'+ex.map((id,i)=>(i+1)+'. '+EX[id][0]+'（'+EX[id][3]+'）').join('\n')+'\n';const lf=sel.life.filter(id=>LIFE[id]);if(lf.length)t+='生活のポイント：\n'+lf.map(id=>'・'+LIFE[id][0]).join('\n')+'\n';return t}
 
@@ -3770,6 +3772,45 @@ function comCard(c){const o=postureCOM(c);if(!o)return '';const ap=o.ap!=null?o.
  (ap!=null?'<div class="xcom"><b>前後：かかとから '+ap+'%'+(o.an!=null?'（くるぶしの'+(o.an>=0?'前 ':'後ろ ')+Math.abs(o.an)+'cm）':'')+'</b><span class="badge b-'+stAP(ap)+'">'+(ap<30?'かかと寄り':ap>55?'つま先寄り':'足首の少し前')+'</span>'+bar(ap,'かかと','つま先')+'</div>':'')+
  '<p class="note">写真の骨格と、日本人の体の部分ごとの重さの割合（阿江ほか 1992）から計算した推定値です（cmは身長'+((c&&c.height)?'':'160cmとして')+'から換算）。足の裏の圧（足圧計）とは同じではありません。前後は、くるぶしの少し前（かかとから3〜5割）が一般的な位置です。</p></div>'}
 
+/* ===== 体重と体の負担：BMI・年代の目標範囲・膝への負担・前回からの変化・筋力の記録 =====
+   体重だけでは筋肉量は分からない。10代以下は大人の基準を当てはめない。減量の話は BMI 25 以上の時だけ出す（範囲内・やせには出さない）。 */
+const WT_KNEE=4;// 体重1kgの減少で、歩く時に膝にかかる力が約4kg分減る（Messierほか 2005：60歳以上・過体重・変形性膝関節症の142人）
+const wr1=v=>Math.round(v*10)/10;
+function bodyInfo(c){if(!c)return null;const p=st.patient||{},h=c.height||p.height,w=c.weight;if(!h||!w)return {need:1,h:h||null,w:w||null};
+ const age=c.ageBand||p.ageBand||'',a=parseInt(age)||0,teen=a===10,m2=h*h/10000,bmi=w/m2,lo=a>=70?21.5:a>=50?20:18.5;
+ const o={h,w,age,a,teen,m2,bmi:wr1(bmi),lo,loKg:wr1(Math.ceil(lo*m2*10)/10),hiKg:wr1(Math.floor(24.9*m2*10)/10)};
+ o.cls=teen?null:bmi>=25?'hi':bmi<lo?'lo':'ok';
+ if(o.cls==='hi'){o.pct=bmi>=35?5:3;o.goal=wr1(w*o.pct/100);o.max=Math.max(1,Math.min(Math.floor(w*0.1),Math.ceil(w-o.hiKg)))}
+ const pv=(st.sessions||[]).filter(s=>s.id!==c.id&&s.weight&&String(s.date)<String(c.date)).sort((x,y)=>String(y.date).localeCompare(String(x.date)))[0];
+ if(pv){o.pv={w:+pv.weight,date:pv.date,d:wr1(w-pv.weight)};o.pv.days=(new Date(c.date)-new Date(pv.date))/864e5}
+ const ml=st.motionList||[],find=k=>{for(const s of ml){const r=((s.sum&&s.sum.rows)||[]).filter(x=>x.key===k&&x.val!=null&&x.st);if(r.length)return {date:s.date,r}}return null};
+ o.cs=find('cs30Reps');o.heel=find('heelReps');o.weak=[o.cs,o.heel].some(x=>x&&x.r.some(q=>q.st!=='ok'));o.str=!!(o.cs||o.heel);return o}
+const wtCls=o=>o.teen?'':o.cls==='hi'?(o.bmi>=35?'高度肥満にあたる範囲':'目標の範囲より高い'):o.cls==='lo'?(o.bmi<18.5?'やせの範囲':'目標の範囲より低い'):'目標の範囲';
+function wtMsg(o){if(o.teen)return '成長期のため、大人のBMIの基準は当てはめません。体重を減らすことより、食事・睡眠・運動がそろっているかを見ていきましょう。';
+ if(o.cls==='hi')return '最初の目標は、今の体重の'+o.pct+'%（約'+o.goal+'kg）です。食事だけで減らすと筋肉も落ちやすいため、下半身の筋力の運動と組み合わせましょう。';
+ if(o.cls==='lo')return '体重を減らす必要はありません。体を支える筋肉を保つために、食事をしっかりとることと、筋力の運動を続けることを優先しましょう。';
+ return '今の体重を保ちながら、体を支える筋力をつけていきましょう。'}
+function wtStr(o){if(!o.str)return '';const t=[];if(o.cs)t.push('30秒いす立ち上がり '+o.cs.r[0].val+'回');if(o.heel)t.push('片脚かかと上げ '+o.heel.r.map(x=>jp(x.side)+x.val+'回').join('・'));
+ return t.join('、')+'。'+(o.weak?(o.cls==='hi'?'体重に対して脚の筋力が足りていない可能性があります。減量と筋力の運動を一緒に進めましょう。':'脚の筋力が目安より低めです。体重よりも、筋力をつけることを優先しましょう。'):'脚の筋力は目安に届いています。')}
+const wtKnee=k=>'体重が'+k+'kg減ると、歩くとき1歩ごとに膝にかかる力は約'+wr1(k*WT_KNEE)+'kg分軽くなる計算です';
+function wtPv(o){if(!o.pv)return '';const d=o.pv.d;return '前回（'+fmtDate(o.pv.date)+'）'+o.pv.w+'kg → 今回 '+o.w+'kg（'+(d>0?'+':d<0?'−':'±')+Math.abs(d)+'kg）'}
+const wtDrop=o=>o.pv&&o.pv.d<0&&-o.pv.d/o.pv.w>=0.05&&o.pv.days<=366;
+function weightCard(c){const o=bodyInfo(c);if(!o)return '';
+ if(o.need)return '<div class="card"><h2>体重と体の負担</h2><p class="mut">身長と体重を入れると、BMI、年代の目標の範囲、膝への負担の目安が出ます。</p><div class="hrow"><label for="wtH">身長</label><input id="wtH" inputmode="decimal" placeholder="例 165" value="'+(o.h||'')+'"><span>cm</span><label for="wtW" style="margin-left:6px">体重</label><input id="wtW" inputmode="decimal" placeholder="例 60" value="'+(o.w||'')+'"><span>kg</span><button class="btn" data-act="wtSet">計算する</button></div></div>';
+ const pos=Math.max(1,Math.min(99,(o.bmi-15)/20*100)),L=(o.lo-15)/20*100,R=(25-15)/20*100,b=o.cls==='ok'?'ok':o.teen?'':'wn';
+ return '<div class="card"><h2>体重と体の負担</h2><div class="xcom"><b>BMI '+o.bmi+'</b>'+(b?'<span class="badge b-'+b+'">'+wtCls(o)+'</span>':'')+'<small class="mut">　身長 '+o.h+'cm・体重 '+o.w+'kg</small>'+
+  (o.teen?'':'<div class="xbar wtbar"><u style="left:'+L+'%;width:'+(R-L)+'%"></u><i style="left:'+pos+'%"></i></div><div class="xbarl"><span>低い</span><span>緑＝目標の範囲</span><span>高い</span></div><p>この身長'+(o.a?'・'+esc(o.age):'')+'の目標の範囲：<b>'+o.loKg+'〜'+o.hiKg+'kg</b></p>')+'</div>'+
+  '<p>'+wtMsg(o)+'</p>'+
+  (o.cls==='hi'?'<h3>体重が変わると、膝の負担は</h3><label class="wtsim">減らす量 <b id="wtK">'+Math.min(o.max,Math.max(1,Math.round(o.goal)))+'kg</b><input type="range" id="wtSim" min="1" max="'+o.max+'" step="1" value="'+Math.min(o.max,Math.max(1,Math.round(o.goal)))+'" aria-label="減らす量（kg）"></label><p id="wtOut" class="wtout" aria-live="polite">'+wtKnee(Math.min(o.max,Math.max(1,Math.round(o.goal))))+'。</p>':'')+
+  (o.pv?'<h3>体重の変化</h3><p>'+wtPv(o)+'</p>'+(wtDrop(o)?'<div class="warn">前回から5%以上減っています。本人が減らそうとしていない場合は、病気が隠れていることがあるため、医療機関の受診をすすめてください。</div>':''):'')+
+  '<h3>筋力とあわせて見る</h3><p>'+(o.str?wtStr(o):'体重だけでは筋肉の量は分かりません。動作分析の「30秒いす立ち上がり」や「片脚かかと上げ」を記録すると、脚の筋力とあわせた見方がここに出ます。')+'</p>'+
+  '<p class="note">'+(o.a?'':'年代が未入力のため、18〜49歳の範囲で表示しています。')+(o.a===60?'65歳以上の方は、目標の範囲の下限が BMI 21.5（'+wr1(Math.ceil(21.5*o.m2*10)/10)+'kg）になります。':'')+'BMIは筋肉と脂肪を区別できません。目標の範囲は「日本人の食事摂取基準（2025年版）」'+(o.cls==='hi'?'、減らす目標は肥満症診療ガイドライン2022、膝の力は過体重で変形性膝関節症のある60歳以上の研究（Messierほか 2005）を当てはめた目安':'')+'です。妊娠中の方には使いません。'+(o.cls==='hi'?'糖尿病・腎臓病・心臓病などで治療中の方は、主治医に相談してから始めてください。':'')+'</p></div>'}
+// レポート・LINE文章に入れる行（「体重を載せる」を選んだ時だけ）
+XV.bodyLines=c=>{const o=bodyInfo(c);if(!o||o.need)return [];const a=['BMI '+o.bmi+(o.teen?'':'（'+wtCls(o)+'）　目標の範囲 '+o.loKg+'〜'+o.hiKg+'kg')];if(o.pv)a.push(wtPv(o));a.push(wtMsg(o));if(o.cls==='hi')a.push(wtKnee(o.goal)+'（目安）。');if(o.str)a.push(wtStr(o));return a};
+document.addEventListener('input',e=>{if(e.target.id!=='wtSim')return;const k=+e.target.value,a=$('#wtK'),b=$('#wtOut');if(a)a.textContent=k+'kg';if(b)b.textContent=wtKnee(k)+'。'});
+Object.assign(ACT,{wtSet:()=>{const c=st.cur;if(!c)return;const h=parseFloat($('#wtH').value),w=parseFloat($('#wtW').value);if(!(h>80&&h<230)||!(w>15&&w<250)){toast('身長（cm）と体重（kg）を入れてください');return}c.height=h;c.weight=w;const y=window.scrollY;render();window.scrollTo(0,y);if(c.saved){c.dirty=false;markDirty()}},
+ repWt:b=>{st.repWt=b.dataset.w==='1'&&st.cur?st.cur.id:null;openReport()}});
+
 /* ===== 2. おすすめの商品（院で扱っているもの） ===== */
 const TAGS=[
  ['catback','猫背・頭が前に出る'],['sit','座り姿勢・骨盤が後ろに倒れる'],['lordosis','反り腰'],['sway','スウェイバック（骨盤が前に出る）'],['pelvis','骨盤の左右差・ねじれ'],['neck','首・肩の左右差・こり'],
@@ -3913,12 +3954,13 @@ function motionTech(mc,C){let MSx;try{MSx=MOTION.MS}catch(e){return ''}
   lookHtml(motionTags(C.rows))+li('筋力が出にくい原因も確認',"痛み・関節の動きの悪さ（可動域チェック）・姿勢のくずれがあると、筋が働きにくくなります。整復や軟部組織へのアプローチで動きを出してから、もう一度測ると変化が分かります")+
   '</ol><p class="note">最終的な判断は、問診・視診・触診とエコーでの確認を優先してください。</p></details>'}
 /* ===== 4. 本体へ登録 ===== */
-XV.postureExtra=(c,A)=>{let h='';try{h+=comCard(c)}catch(e){console.error(e)}try{h+=productCard(postureTags(c,A))}catch(e){console.error(e)}try{h+=techCard(c,A)}catch(e){console.error(e)}return h};
+XV.postureExtra=(c,A)=>{let h='';try{h+=comCard(c)}catch(e){console.error(e)}try{h+=weightCard(c)}catch(e){console.error(e)}try{h+=productCard(postureTags(c,A))}catch(e){console.error(e)}try{h+=techCard(c,A)}catch(e){console.error(e)}return h};
 XV.motionTech=(mc,C)=>{try{return motionTech(mc,C)}catch(e){console.error(e);return ''}};
 XV.motionProducts=rows=>{try{return productCard(motionTags(rows))}catch(e){return ''}};
 XV.motionProductText=rows=>{try{return productText(motionTags(rows))}catch(e){return ''}};
 if(typeof lineText==='function'&&!lineText.__x){const _lt=lineText;lineText=function(){const t=_lt();let add='';try{const c=st.cur,A=analyze(c),o=postureCOM(c);if(o&&o.lr)add+='重心（推定）：'+(o.lr.cm<=1?'両足のほぼ真ん中':'両足の真ん中から'+jp(o.lr.side)+'へ'+o.lr.cm+'cm')+'\n';add+=productText(postureTags(c,A))}catch(e){}if(!add)return t;const i=t.lastIndexOf('\n\n');return i>0?t.slice(0,i)+'\n'+add+t.slice(i):t+'\n'+add};lineText.__x=1}
 const css=document.createElement('style');css.textContent=
+ '.wtbar{background:var(--soft)}.wtbar u{position:absolute;top:0;bottom:0;background:var(--ok);opacity:.45;border-radius:99px}.wtsim{display:block;font-weight:700}.wtsim b{font-size:20px}.wtsim input{display:block;width:100%;min-height:44px;accent-color:var(--g)}.wtout{font-weight:700}'+
  '.xcom{margin:8px 0 12px}.xcom b{font-size:16px;margin-right:8px}.xbar{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));margin:8px 0 2px}.xbar i{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--g);border:2px solid var(--card)}.xbarl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}'+
  '.xprod{list-style:none;margin:0;padding:0;display:grid;gap:10px}.xprod li{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.xprod li>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.xprod b{font-size:16px}.xprice{font-weight:700;color:var(--g)}.xprod p{margin:4px 0;font-size:14px}.xprod small{color:var(--mut);font-size:12px}'+
  '.xpe{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;display:grid;gap:6px}.xtags{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.xtags label{display:flex;gap:4px;align-items:center;font-weight:500}.xtags input{width:auto}'+
