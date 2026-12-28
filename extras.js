@@ -43,7 +43,7 @@ function comCard(c){const o=postureCOM(c);if(!o)return '';const ap=o.ap!=null?o.
    体重だけでは筋肉量は分からない。10代以下は大人の基準を当てはめない。減量の話は BMI 25 以上の時だけ出す（範囲内・やせには出さない）。 */
 const WT_KNEE=4;// 体重1kgの減少で、歩く時に膝にかかる力が約4kg分減る（Messierほか 2005：60歳以上・過体重・変形性膝関節症の142人）
 const wr1=v=>Math.round(v*10)/10;
-const WT_CLINICS=['hissho'];// 「体重と体の負担」を出す院（院の設定 settings.wt が true なら出す・false なら出さない）
+const WT_CLINICS=['hosaka','hissho'];// 「体重と体の負担」を出す院（院の設定 settings.wt が true なら出す・false なら出さない）
 XV.wtOn=()=>{try{if(isDemo())return false;if(Store.mode!=='cloud')return true;const q=CL.clinic;if(!q)return false;const s=(q.settings||{}).wt;return s===false?false:s===true||WT_CLINICS.includes(q.code)}catch(e){return false}};
 function bodyInfo(c){if(!c||!XV.wtOn())return null;const p=st.patient||{},h=c.height||p.height,w=c.weight;if(!h||!w)return {need:1,h:h||null,w:w||null};
  const age=c.ageBand||p.ageBand||'',a=parseInt(age)||0,teen=a===10,m2=h*h/10000,bmi=w/m2,lo=a>=70?21.5:a>=50?20:18.5;

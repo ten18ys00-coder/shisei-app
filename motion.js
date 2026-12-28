@@ -881,7 +881,7 @@ function mRefCard(test){const show0=test==='hv'?[HV_REF]:test==='mmt'?[6]:test==
    足の内側のふちの線（① 舟状骨の出っ張り → ② 親指の付け根の出っ張り）と、親指の内側のふちの線（② → ③ 親指の関節の内側）のなす角。
    スマホの写真で測る方法（Cakarほか 2023 の margo medialis pedis 法）。くり返し測った値の一致度は高いが、
    レントゲンの外反母趾角とは1人ずつでは±9°ほどの差が出ることがあるため、ふるい分けと経過を見る目安として使う。 */
-const HV_CLINICS=['hissho'];// 外反母趾角を出す院（院の設定 settings.hv が true なら出す・false なら出さない）
+const HV_CLINICS=['hosaka','hissho'];// 外反母趾角を出す院（院の設定 settings.hv が true なら出す・false なら出さない）
 const hvOn=()=>{try{if(isDemo())return false;if(Store.mode!=='cloud')return true;const c=CL.clinic;if(!c)return false;const s=(c.settings||{}).hv;if(s===false)return false;return s===true||HV_CLINICS.includes(c.code)}catch(e){return false}};
 MGRP.splice(MGRP.findIndex(g=>g[0]==='str')+1,0,['foot','足','足の写真から、外反母趾の角度を測る']);
 MT.hv={name:'外反母趾角',grp:'foot',sub:'足を上から撮った写真に点を打って、親指の曲がりの角度を左右で測る',form:1,photo:1,noScore:1,clips:[],on:hvOn,view:mc=>vHvForm(mc)};

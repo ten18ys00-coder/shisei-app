@@ -773,8 +773,9 @@ const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 let enginePromise=null,queue=Promise.resolve();
 const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){return false}};
 /* ---------- アップデートのお知らせ ---------- */
-const APP_VERSION='2026.12.28a';
+const APP_VERSION='2026.12.28b';
 const CHANGELOG=[
+ {v:'2026.12.28b',d:'12月28日',only:['hosaka'],items:['姿勢の結果に「体重と体の負担」が出るようになりました（身長と体重を入れると、BMI・目標の範囲・膝の負担の目安・前回からの体重の変化が出ます）。レポートに体重を載せるかどうかは、レポートの画面で選べます','動作分析の「足」で、足の写真から外反母趾角を測れるようになりました']},
  {v:'2026.12.28a',d:'12月28日',only:['hissho'],items:['身長と体重を入れると、姿勢の結果に「体重と体の負担」が出るようになりました。BMI、年代ごとの目標の範囲、体重が変わった時の膝の負担の目安、前回からの体重の変化、筋力の記録とあわせた見方が出ます','レポートとLINEの文章に体重を載せるかどうかは、レポートの画面で選べます（最初は載せない設定です）']},
  {v:'2026.12.27a',d:'12月27日',only:['hissho'],items:['動作分析に「足」を追加し、外反母趾角を測れるようにしました。立った状態の両足を上から撮って、右足・左足それぞれ ①舟状骨の出っ張り → ②親指の付け根の出っ張り → ③親指の内側のふち の順にタップすると、角度が出ます（2本の指で拡大、点は指で動かせます）','結果には、左右の角度と目安（15°以下が良好、レントゲンの基準で20〜30°軽度・30〜40°中等度・40°以上重度）、前回との比較のグラフ、親指まわりのセルフケア（親指を開く運動・ホーマン体操など）が出ます。写真は暗号化して保存し、レポートにも線つきで載ります','写真で測った角度はレントゲンと10°ほど違うことがあります。診断ではなく、同じ撮り方で経過を見る目安として使ってください']},
  {v:'2026.12.07e',d:'12月7日（5）',items:['AKの記録を『アプライドキネシオロジー シノプシス 第2版』の項目と名前に合わせました。チェックは17項目（神経学的統合不全〔スイッチング・オキュラーロックなど〕、ショックアブソーバーテスト、損傷リコール、歩行テスト、PRYT、骨盤のカテゴリー、硬膜緊張、頭蓋障害〔吸気補助・側頭骨膨隆など、複数選べる〕、顎関節、回盲弁症候群、横隔膜、副腎ストレスなど）','筋はシノプシス第8章の筋テストに合わせ、ふだんは「よく使う筋」だけを出し、「ほかの筋も出す」で全部（約60）を出せます']},
@@ -3316,7 +3317,7 @@ function mRefCard(test){const show0=test==='hv'?[HV_REF]:test==='mmt'?[6]:test==
    足の内側のふちの線（① 舟状骨の出っ張り → ② 親指の付け根の出っ張り）と、親指の内側のふちの線（② → ③ 親指の関節の内側）のなす角。
    スマホの写真で測る方法（Cakarほか 2023 の margo medialis pedis 法）。くり返し測った値の一致度は高いが、
    レントゲンの外反母趾角とは1人ずつでは±9°ほどの差が出ることがあるため、ふるい分けと経過を見る目安として使う。 */
-const HV_CLINICS=['hissho'];// 外反母趾角を出す院（院の設定 settings.hv が true なら出す・false なら出さない）
+const HV_CLINICS=['hosaka','hissho'];// 外反母趾角を出す院（院の設定 settings.hv が true なら出す・false なら出さない）
 const hvOn=()=>{try{if(isDemo())return false;if(Store.mode!=='cloud')return true;const c=CL.clinic;if(!c)return false;const s=(c.settings||{}).hv;if(s===false)return false;return s===true||HV_CLINICS.includes(c.code)}catch(e){return false}};
 MGRP.splice(MGRP.findIndex(g=>g[0]==='str')+1,0,['foot','足','足の写真から、外反母趾の角度を測る']);
 MT.hv={name:'外反母趾角',grp:'foot',sub:'足を上から撮った写真に点を打って、親指の曲がりの角度を左右で測る',form:1,photo:1,noScore:1,clips:[],on:hvOn,view:mc=>vHvForm(mc)};
@@ -3776,7 +3777,7 @@ function comCard(c){const o=postureCOM(c);if(!o)return '';const ap=o.ap!=null?o.
    体重だけでは筋肉量は分からない。10代以下は大人の基準を当てはめない。減量の話は BMI 25 以上の時だけ出す（範囲内・やせには出さない）。 */
 const WT_KNEE=4;// 体重1kgの減少で、歩く時に膝にかかる力が約4kg分減る（Messierほか 2005：60歳以上・過体重・変形性膝関節症の142人）
 const wr1=v=>Math.round(v*10)/10;
-const WT_CLINICS=['hissho'];// 「体重と体の負担」を出す院（院の設定 settings.wt が true なら出す・false なら出さない）
+const WT_CLINICS=['hosaka','hissho'];// 「体重と体の負担」を出す院（院の設定 settings.wt が true なら出す・false なら出さない）
 XV.wtOn=()=>{try{if(isDemo())return false;if(Store.mode!=='cloud')return true;const q=CL.clinic;if(!q)return false;const s=(q.settings||{}).wt;return s===false?false:s===true||WT_CLINICS.includes(q.code)}catch(e){return false}};
 function bodyInfo(c){if(!c||!XV.wtOn())return null;const p=st.patient||{},h=c.height||p.height,w=c.weight;if(!h||!w)return {need:1,h:h||null,w:w||null};
  const age=c.ageBand||p.ageBand||'',a=parseInt(age)||0,teen=a===10,m2=h*h/10000,bmi=w/m2,lo=a>=70?21.5:a>=50?20:18.5;
