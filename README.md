@@ -48,7 +48,8 @@
 - この2つは、index.html と demo.html の本体スクリプトの中に**自動で埋め込んで**使います（本体のスクリプトは外から中の関数が見えないため）。
 - 直すときは `motion.js` / `extras.js` を直してから `python3 tools/inject_motion.py` を実行してください。HTMLの「ここから〜ここまで」の印の間は直接直さないでください（次の実行で上書きされます）。
 - 動作分析の記録は `motion_sessions` テーブル、キーフレーム画像は photos バケット（暗号化）に入ります。
-- 外反母趾角（検査 `hv`、項目 `hva`）：足を上から撮った写真に左右3点ずつ（舟状骨 → 第1中足骨頭の内側 → 母趾の内側）を打って角度を出す。出す院は motion.js の `HV_CLINICS`（今は hosaka・hissho）。院の設定 `settings.hv=true` で追加、`false` で消せる。点は記録の `data.hv`、写真は photos バケットの `hv`（暗号化）。
+- 体重と体の負担（extras.js）：出す院は `WT_CLINICS`（今は hissho だけ）。院の設定 `settings.wt=true` で追加、`false` で消せる。
+- 外反母趾角（検査 `hv`、項目 `hva`）：足を上から撮った写真に左右3点ずつ（舟状骨 → 第1中足骨頭の内側 → 母趾の内側）を打って角度を出す。出す院は motion.js の `HV_CLINICS`（今は hissho だけ）。院の設定 `settings.hv=true` で追加、`false` で消せる。点は記録の `data.hv`、写真は photos バケットの `hv`（暗号化）。
 - おすすめ商品は院ごとに `clinics.settings.products` に保存されます（結果画面の「商品の登録・変更」）。未登録の院には出ません（ほさか整骨院とデモは初期の商品リストを使います）。
 
 ## 学習機能（learn.js・app_knowledge 表）

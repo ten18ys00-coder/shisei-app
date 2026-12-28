@@ -775,8 +775,8 @@ const isFast=()=>{try{return localStorage.getItem('shisei-fast')==='1'}catch(e){
 /* ---------- アップデートのお知らせ ---------- */
 const APP_VERSION='2026.12.28a';
 const CHANGELOG=[
- {v:'2026.12.28a',d:'12月28日',items:['身長と体重を入れると、姿勢の結果に「体重と体の負担」が出るようになりました。BMI、年代ごとの目標の範囲、体重が変わった時の膝の負担の目安、前回からの体重の変化、筋力の記録とあわせた見方が出ます','レポートとLINEの文章に体重を載せるかどうかは、レポートの画面で選べます（最初は載せない設定です）']},
- {v:'2026.12.27a',d:'12月27日',only:['hosaka','hissho'],items:['動作分析に「足」を追加し、外反母趾角を測れるようにしました。立った状態の両足を上から撮って、右足・左足それぞれ ①舟状骨の出っ張り → ②親指の付け根の出っ張り → ③親指の内側のふち の順にタップすると、角度が出ます（2本の指で拡大、点は指で動かせます）','結果には、左右の角度と目安（15°以下が良好、レントゲンの基準で20〜30°軽度・30〜40°中等度・40°以上重度）、前回との比較のグラフ、親指まわりのセルフケア（親指を開く運動・ホーマン体操など）が出ます。写真は暗号化して保存し、レポートにも線つきで載ります','写真で測った角度はレントゲンと10°ほど違うことがあります。診断ではなく、同じ撮り方で経過を見る目安として使ってください']},
+ {v:'2026.12.28a',d:'12月28日',only:['hissho'],items:['身長と体重を入れると、姿勢の結果に「体重と体の負担」が出るようになりました。BMI、年代ごとの目標の範囲、体重が変わった時の膝の負担の目安、前回からの体重の変化、筋力の記録とあわせた見方が出ます','レポートとLINEの文章に体重を載せるかどうかは、レポートの画面で選べます（最初は載せない設定です）']},
+ {v:'2026.12.27a',d:'12月27日',only:['hissho'],items:['動作分析に「足」を追加し、外反母趾角を測れるようにしました。立った状態の両足を上から撮って、右足・左足それぞれ ①舟状骨の出っ張り → ②親指の付け根の出っ張り → ③親指の内側のふち の順にタップすると、角度が出ます（2本の指で拡大、点は指で動かせます）','結果には、左右の角度と目安（15°以下が良好、レントゲンの基準で20〜30°軽度・30〜40°中等度・40°以上重度）、前回との比較のグラフ、親指まわりのセルフケア（親指を開く運動・ホーマン体操など）が出ます。写真は暗号化して保存し、レポートにも線つきで載ります','写真で測った角度はレントゲンと10°ほど違うことがあります。診断ではなく、同じ撮り方で経過を見る目安として使ってください']},
  {v:'2026.12.07e',d:'12月7日（5）',items:['AKの記録を『アプライドキネシオロジー シノプシス 第2版』の項目と名前に合わせました。チェックは17項目（神経学的統合不全〔スイッチング・オキュラーロックなど〕、ショックアブソーバーテスト、損傷リコール、歩行テスト、PRYT、骨盤のカテゴリー、硬膜緊張、頭蓋障害〔吸気補助・側頭骨膨隆など、複数選べる〕、顎関節、回盲弁症候群、横隔膜、副腎ストレスなど）','筋はシノプシス第8章の筋テストに合わせ、ふだんは「よく使う筋」だけを出し、「ほかの筋も出す」で全部（約60）を出せます']},
  {v:'2026.12.07d',d:'12月7日（4）',items:['筋力検査に「AK（アプライドキネシオロジー）」の記録を追加しました。「AK 施術前」「AK 施術後」に切りかえて、筋の強・弱と、スイッチング・ショックアブソーバー・回盲弁・頭蓋・顎関節・横隔膜・硬膜・骨盤・頸部・足部のチェックを、押すだけで記録できます','結果の画面とレポートに、施術前→施術後の変化（反応があった所のうち、いくつ改善したか）が出ます。AKの記録はMMTの判定・点数とは分けています','筋の一覧に、首（屈曲・伸展）、僧帽筋上部、大胸筋（鎖骨部・胸肋部）、広背筋、大腿筋膜張筋、梨状筋、縫工筋、薄筋、腓骨筋、後脛骨筋を追加しました（MMTでも入れられます）']},
  {v:'2026.12.07c',d:'12月7日（3）',items:['学習機能を追加しました。週1回、論文・公的なデータ・メーカーの情報から、判定の基準値・セルフケア・説明文・商品・論文を自動で集めます','集めた情報は、管理者（ほさか整骨院）の画面の「学習」で確認し、「反映する」を押したものだけが全院のアプリとお試し版に入ります。反映したものは「元に戻す」もできます','論文は「学習」の「論文」に、日本語の要約と「院で使えるところ」つきでたまっていきます']},
@@ -1013,7 +1013,7 @@ function vCapture(){const c=st.cur,k=st.tab,v=c.views[k],lab=VIEWS.find(o=>o.k==
   (miss.length?'<div class="warn">'+miss.join('・')+'が写っていないか、見つけにくい状態です。該当する項目は計算できないため、頭からつま先まで入れて撮り直すと精度が上がります。</div>':'')+uncWarn(v,k)}
  return '<div class="wrap"><div class="crumb"><button class="back" data-act="back">← 戻る</button><b>'+esc(st.patient.name)+' さん</b><span class="mut">新しい分析</span></div>'+
  '<div class="eng" id="eng"></div>'+tabs+stage+pelBox(c,k)+'<input type="file" id="file" accept="image/*" class="vh" tabindex="-1">'+
- '<div class="hrow"><label for="height">身長</label><input id="height" inputmode="decimal" placeholder="例 165" value="'+(c.height||'')+'"><span>cm</span><label for="weight" style="margin-left:6px">体重</label><input id="weight" inputmode="decimal" placeholder="例 60" value="'+(c.weight||'')+'"><span>kg</span><span class="note">身長は左右差のcm表示に、体重はBMI・膝と腰の負担の目安に使います</span></div></div>'+
+ '<div class="hrow"><label for="height">身長</label><input id="height" inputmode="decimal" placeholder="例 165" value="'+(c.height||'')+'"><span>cm</span><label for="weight" style="margin-left:6px">体重</label><input id="weight" inputmode="decimal" placeholder="例 60" value="'+(c.weight||'')+'"><span>kg</span><span class="note">身長は左右差のcm表示に、体重は'+(XV.wtOn&&XV.wtOn()?'BMI・膝と腰':'腰')+'の負担の目安に使います</span></div></div>'+
  '<div class="actbar"><button class="btn pri big" data-act="toResult"'+(cnt?'':' disabled')+'>分析結果を見る（'+cnt+'/3）</button></div>'}
 function rollLabel(v){return {auto:'自動',manual:'手動',ref:'基準線',none:'補正なし'}[v.rollSrc||'none']||''}
 function toolPanels(v,k){const r=v.roll||0,e=v.rollEst;
@@ -1201,7 +1201,7 @@ async function doSaveNow(){const c=st.cur,p=st.patient;if(!p||!p.id)return;const
    if(gone.length){try{await CL.sb.storage.from('photos').remove(gone.map(k=>CL.photoPath(c.id,k)))}catch(e){}}}
   if(photos.length)body.photos=photos;c.photos=photos;if(perr)toast('写真の保存に失敗しました。もう一度「変更を保存」を押してください');
   await Store.saveSession(p.id,c.id,body);st.sessions=[Object.assign({id:c.id},body)].concat(st.sessions.filter(x=>x.id!==c.id)).sort((x,y)=>String(y.date).localeCompare(String(x.date)));
-  const L=st.sessions[0],np=Object.assign({},p,{lastAt:L.date,lastTotal:L.scores?L.scores.total:null,count:st.sessions.length});if(L.id===c.id){if(c.weight)np.weight=c.weight;if(c.height)np.height=c.height}await Store.savePatient(np);st.patient=np;upsertPatient(np);c.saved=true;c.dirty=false;toast('保存しました')}
+  const L=st.sessions[0],np=Object.assign({},p,{lastAt:L.date,lastTotal:L.scores?L.scores.total:null,count:st.sessions.length});if(L.id===c.id&&XV.wtOn&&XV.wtOn()){if(c.weight)np.weight=c.weight;if(c.height)np.height=c.height}await Store.savePatient(np);st.patient=np;upsertPatient(np);c.saved=true;c.dirty=false;toast('保存しました')}
  catch(e){toast('保存できませんでした：'+msg(e))}
  if(st.view==='result')render()}
 async function loadPatients(){st.loading=true;try{st.patients=takeCfg(await Store.listPatients())}catch(e){st.loadErr=msg(e)}st.loading=false;render()}
@@ -3316,7 +3316,7 @@ function mRefCard(test){const show0=test==='hv'?[HV_REF]:test==='mmt'?[6]:test==
    足の内側のふちの線（① 舟状骨の出っ張り → ② 親指の付け根の出っ張り）と、親指の内側のふちの線（② → ③ 親指の関節の内側）のなす角。
    スマホの写真で測る方法（Cakarほか 2023 の margo medialis pedis 法）。くり返し測った値の一致度は高いが、
    レントゲンの外反母趾角とは1人ずつでは±9°ほどの差が出ることがあるため、ふるい分けと経過を見る目安として使う。 */
-const HV_CLINICS=['hosaka','hissho'];// 外反母趾角を出す院（院の設定 settings.hv が true なら出す・false なら出さない）
+const HV_CLINICS=['hissho'];// 外反母趾角を出す院（院の設定 settings.hv が true なら出す・false なら出さない）
 const hvOn=()=>{try{if(isDemo())return false;if(Store.mode!=='cloud')return true;const c=CL.clinic;if(!c)return false;const s=(c.settings||{}).hv;if(s===false)return false;return s===true||HV_CLINICS.includes(c.code)}catch(e){return false}};
 MGRP.splice(MGRP.findIndex(g=>g[0]==='str')+1,0,['foot','足','足の写真から、外反母趾の角度を測る']);
 MT.hv={name:'外反母趾角',grp:'foot',sub:'足を上から撮った写真に点を打って、親指の曲がりの角度を左右で測る',form:1,photo:1,noScore:1,clips:[],on:hvOn,view:mc=>vHvForm(mc)};
@@ -3776,7 +3776,9 @@ function comCard(c){const o=postureCOM(c);if(!o)return '';const ap=o.ap!=null?o.
    体重だけでは筋肉量は分からない。10代以下は大人の基準を当てはめない。減量の話は BMI 25 以上の時だけ出す（範囲内・やせには出さない）。 */
 const WT_KNEE=4;// 体重1kgの減少で、歩く時に膝にかかる力が約4kg分減る（Messierほか 2005：60歳以上・過体重・変形性膝関節症の142人）
 const wr1=v=>Math.round(v*10)/10;
-function bodyInfo(c){if(!c)return null;const p=st.patient||{},h=c.height||p.height,w=c.weight;if(!h||!w)return {need:1,h:h||null,w:w||null};
+const WT_CLINICS=['hissho'];// 「体重と体の負担」を出す院（院の設定 settings.wt が true なら出す・false なら出さない）
+XV.wtOn=()=>{try{if(isDemo())return false;if(Store.mode!=='cloud')return true;const q=CL.clinic;if(!q)return false;const s=(q.settings||{}).wt;return s===false?false:s===true||WT_CLINICS.includes(q.code)}catch(e){return false}};
+function bodyInfo(c){if(!c||!XV.wtOn())return null;const p=st.patient||{},h=c.height||p.height,w=c.weight;if(!h||!w)return {need:1,h:h||null,w:w||null};
  const age=c.ageBand||p.ageBand||'',a=parseInt(age)||0,teen=a===10,m2=h*h/10000,bmi=w/m2,lo=a>=70?21.5:a>=50?20:18.5;
  const o={h,w,age,a,teen,m2,bmi:wr1(bmi),lo,loKg:wr1(Math.ceil(lo*m2*10)/10),hiKg:wr1(Math.floor(24.9*m2*10)/10)};
  o.cls=teen?null:bmi>=25?'hi':bmi<lo?'lo':'ok';
