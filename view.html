@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>姿勢のチェック結果</title>
+<style>
+:root{--bg:#f6f2e9;--card:#fffdf8;--ink:#1b2420;--mut:#5f675f;--line:#e0d8c6;--g:#1f4436;--ok:#2f7a5a;--wn:#a8650f;--ng:#b23b27}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+header{background:var(--g);color:#fff;padding:16px 20px}header b{font-size:18px}header small{display:block;color:#e9e3d4}
+main{max-width:640px;margin:0 auto;padding:16px}section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:0 0 8px}.sc{display:flex;gap:18px;align-items:center}.sc>div:first-child{text-align:center;flex:none;line-height:1.1}.big{font-size:56px;font-weight:700;display:block}.sub{color:var(--mut);font-size:14px}
+.figs{display:flex;gap:10px}.figs figure{margin:0;flex:1;text-align:center;font-size:14px;color:var(--mut)}svg{width:100%;height:auto;background:#ece6d7;border-radius:12px;display:block}
+ul{margin:0;padding-left:1.2em}li{margin:4px 0}.s1{color:var(--wn)}.s2{color:var(--ng)}.s0{color:var(--ok)}.note{font-size:13px;color:var(--mut)}
+</style></head><body><header><h1 id="t">姿勢のチェック結果</h1><small id="d"></small></header><main id="m"></main>
+<script>
+'use strict';
+(function(){
+const m=document.getElementById('m'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=String(x).slice(0,120);return e};
+const sec=h=>{const s=el('section');if(h)s.append(el('h2','',h));m.append(s);return s};
+let D;try{const h=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');D=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h),c=>c.charCodeAt(0))));if(D[0]!==1)throw 0}catch(e){sec('結果を読み込めませんでした').append(el('p','','もう一度、院の画面のQRコードを読み取ってください。'));return}
+const [,ymd,name,tel,sc,type,fs,ex,F,Sd]=D,day=String(ymd);
+document.getElementById('d').textContent=[day.slice(0,4)+'/'+(+day.slice(4,6))+'/'+(+day.slice(6,8)),String(name).slice(0,40)].filter(Boolean).join('　');
+{const s=sec(),b=el('div','sc'),a=el('div');a.append(el('span','sub','総合スコア'),el('b','big',sc[0]<0?'—':sc[0]),el('span','sub','点 / 100'));const r=el('div');if(type)r.append(el('span','sub','姿勢タイプ'),el('h2','',type));r.append(el('div','sub',[['正面',sc[1]],['側面',sc[2]],['回旋',sc[3]]].filter(q=>q[1]>=0).map(q=>q[0]+' '+q[1]+'点').join('・')));b.append(a,r);s.append(b)}
+const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+function fig(K,lab){const [ps,bs,base]=K,P=[];for(let i=0;i<ps.length&&i<200;i+=4){const q=ps.slice(i,i+4);P.push(q==='zzzz'?null:[parseInt(q.slice(0,2),36),parseInt(q.slice(2),36)])}
+ const xs=P.filter(Boolean).map(p=>p[0]),c=base>=0?base:(Math.min(...xs)+Math.max(...xs))/2,w=Math.max(720,(Math.max(...xs.map(x=>Math.abs(x-c)))+80)*2),s=mk('svg',{viewBox:[c-w/2,-120,w,1440].join(' '),role:'img','aria-label':lab+'の骨格の図'});
+ for(let y=-120;y<1320;y+=90)s.append(mk('line',{x1:c-w/2,x2:c+w/2,y1:y,y2:y,stroke:'#1f4436','stroke-opacity':.12,'stroke-width':2}));for(let x=0;x<w/2;x+=90)for(const q of [c-x,c+x])s.append(mk('line',{x1:q,x2:q,y1:-120,y2:1320,stroke:'#1f4436','stroke-opacity':.12,'stroke-width':2}));
+ s.append(mk('line',{x1:c,x2:c,y1:-120,y2:1320,stroke:'#a8843f','stroke-width':7,'stroke-dasharray':'26 20'}));
+ for(let i=0;i<bs.length;i+=2){const a=P[parseInt(bs[i],36)],b=P[parseInt(bs[i+1],36)];if(a&&b)s.append(mk('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#2f6a54','stroke-width':13,'stroke-linecap':'round'}))}
+ P.forEach(p=>p&&s.append(mk('circle',{cx:p[0],cy:p[1],r:16,fill:'#fff',stroke:'#1f4436','stroke-width':7})));const f=el('figure');f.append(s,el('figcaption','',lab));return f}
+try{if(F||(Sd&&Sd.length>2)){const s=sec('立ち方の図'),g=el('div','figs');if(F)g.append(fig(F,'正面'));if(Sd&&Sd.length>2)g.append(fig(Sd.slice(1),Sd[0]===1?'右側面':'左側面'));s.append(g,el('p','note','金色の点線は、足元から真上にのばした線です。線からのずれが姿勢のくせです。'))}}catch(e){}
+{const s=sec('気になったポイント');if(fs.length){const u=el('ul');fs.slice(0,3).forEach(f=>{const l=el('li','',['正面','右側面','左側面',''][f[0]]+'：'+f[1]+' ');l.append(el('b','s'+(+f[3]||0),(f[2]/10).toFixed(1)+'°'));u.append(l)});s.append(u)}else s.append(el('p','','大きな偏りは見られませんでした。'))}
+if(ex.length){const s=sec('おすすめのセルフケア'),u=el('ul');ex.slice(0,3).forEach(e=>u.append(el('li','',e[0]+'（'+e[1]+'）')));s.append(u,el('p','note','痛みが出るときは中止して、院にご相談ください。'))}
+{const s=sec();if(name)s.append(el('b','',name));if(tel)s.append(el('div','','TEL '+String(tel).replace(/[^0-9+\-]/g,'').slice(0,16)));s.append(el('p','note','写真から計算した参考値で、医学的な診断ではありません。このページにお名前と写真は入っていません。結果はこのURLの中だけにあります。残したいときは画面を保存するか、ブックマークしてください。'))}
+})();
+</script></body></html>
