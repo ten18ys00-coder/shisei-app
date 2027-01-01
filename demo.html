@@ -1349,6 +1349,14 @@ function patientForm(p){openModal('<h2>'+(p?'患者さん情報の編集':'新�
   const body=Object.assign({kind:'patient',createdAt:new Date().toISOString(),count:0},p||{},{id:p?p.id:uid('p'),kind:'patient',name,kana:String(fd.get('kana')||'').trim(),height:h>80&&h<230?h:null,weight:(parseFloat(fd.get('weight'))>15&&parseFloat(fd.get('weight'))<250)?parseFloat(fd.get('weight')):null,memo:String(fd.get('memo')||'').trim(),sex:String(fd.get('sex')||''),ageBand:String(fd.get('age')||'')},cs);
   try{await Store.savePatient(body)}catch(err){toast('保存できませんでした：'+msg(err));sb.disabled=false;sb.textContent='保存';return}
   upsertPatient(body);closeModal();st.patient=body;if(!p){st.sessions=[];go('patient')}else render()}}
+/* STRUCTA（院内システム）の試作版のカルテから開いたとき：その方の画面をそのまま出す。見本の方だけ。#st= がなければ何もしない */
+function stRead(){const m=/[#&]st=([\w-]+)/.exec(location.hash||'');if(!m)return null;try{const b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));
+ const t=(v,n)=>String(v==null?'':v).slice(0,n);return o&&o.id&&o.name?{id:t(o.id,40),name:t(o.name,40),kana:t(o.kana,40),sex:/^[fm]$/.test(o.sex)?o.sex:'',age:t(o.age,8)}:null}catch(e){return null}}
+function fromStructa(){const o=stRead();if(!o)return;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ const bar=document.createElement('div');bar.id='stBar';bar.setAttribute('role','status');bar.style.cssText='position:sticky;top:0;z-index:30;background:#173f2e;color:#fff;padding:10px 14px;font-size:14px;line-height:1.6';bar.textContent='STRUCTAのカルテから開いています：'+o.name+' さま。保存したら、この画面を閉じてSTRUCTAに戻ってください。';document.body.prepend(bar);
+ const hit=st.patients.find(p=>p.stId===o.id);if(hit){ACT.openPatient({dataset:{id:hit.id}});return}
+ const sv=Store.savePatient;Store.savePatient=function(p){if(p&&!p.stId&&!st.patients.some(x=>x.id===p.id)&&p.name===o.name){p.stId=o.id;Store.savePatient=sv}return sv.call(Store,p)};
+ patientForm(null);const f=$('#pform');if(!f)return;f.elements.name.value=o.name;f.elements.kana.value=o.kana;if(o.sex)f.elements.sex.value=o.sex;if(o.age&&[...f.elements.age.options].some(x=>x.value===o.age))f.elements.age.value=o.age}
 function trialSaveModal(){openModal('<h2>どの患者さんの記録として保存しますか？</h2><form id="tform" class="form">'+(st.patients.length?'<label>登録済みの患者さん<select name="pid"><option value="">選んでください</option>'+st.patients.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><p class="or">または</p>':'')+
  '<label>新しい患者さんのお名前<input name="name" autocomplete="off"></label>'+(consentOn()?'<div class="tcons">'+consentFields(null,true)+'</div>':'')+'<div class="macts"><button class="btn pri" type="submit">保存</button><button class="btn" type="button" data-act="closeModal">キャンセル</button></div></form>');
  $('#tform').onsubmit=async e=>{e.preventDefault();const sb=e.target.querySelector('[type=submit]');if(sb.disabled)return;const fd=new FormData(e.target),pid=fd.get('pid'),name=String(fd.get('name')||'').trim();let p=null;sb.disabled=true;
@@ -2366,7 +2374,7 @@ window.__app={st,analyze,ACT,Store,pelAnt2,pelSum,makeReport,lineText,estimateRo
   if(c.must_change){st.lock={mode:'setup'};st.loading=false;go('lock');return}if(!CL.dek){st.lock={mode:'unlock'};st.loading=false;go('lock');return}applyClinic()}catch(e){st.loadErr=msg(e)}}
  if(Store.mode==='gas'){try{const a=await gs('apiAuthStatus',AUTH.token);if(!a||!a.ok){st.lock={set:!!(a&&a.set)};st.loading=false;go('lock');return}}catch(e){st.loadErr=msg(e)}}
  if(Store.mode==='cloud'&&CL.dek)await runPendingImports();
- await loadPatients();if(st.view!=='lock'){warmEngine();setTimeout(showUpdateNotice,800)}setTimeout(checkNewVersion,60*1000)})();
+ await loadPatients();if(st.view!=='lock'){fromStructa();warmEngine();setTimeout(showUpdateNotice,800)}setTimeout(checkNewVersion,60*1000)})();
 /* ==== 動作分析：ここから（motion.js から自動で入れています。直すときは motion.js を直して tools/inject_motion.py を実行） ==== */
 /* 姿勢分析アプリ：動作分析（可動域・重心・動作テスト）
  * index.html / demo.html の本体スクリプトのあとに読み込む。

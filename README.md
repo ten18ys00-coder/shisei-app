@@ -62,3 +62,7 @@
   - text：`{target:'MXT'|'LOOK', key, text}` または `{target:'MREF', title, text, tests:['rom', …]}`
   - product：`{name, price, note, tags:[TAGSの項目]}`
   - paper：`{authors, journal, year, doi, why}`（title・summary・sources は列に入れる）
+
+## STRUCTA（院内システム）から開く（2027-01-01・試作）
+- お試し版（demo.html）だけ：`#st=…`（見本の方の番号・名前・かな・性別・年代）で開くと、その方の登録画面が名前入りで出る。付いていなければ今まで通り。
+- 本番（index.html）にはまだ入れていない。入れるときは、URLに名前を入れず、使い捨ての番号で受け渡す（同意のチェックは省かない）。
